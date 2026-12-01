@@ -14,7 +14,7 @@ import { requestAssessment, type ProductConfiguration } from '../productData';
 import { current, revision, subscribe } from '../workspaceStore';
 import { Info, Tags } from '../../components/Shared';
 import { CasePanes, type PaneId } from './CasePanes';
-import { STAGES, STAGE_LABELS, STEP_TITLES, STEP_TODO, canReopen, canWork, defaultFocus, defaultView, deliveryOpen, handoffMessage, handoffStages, ownsStage, stageStatus, viewOptions, type CaseView } from './caseModel';
+import { STAGES, STAGE_LABELS, STEP_TITLES, STEP_TODO, canReopen, canWork, defaultFocus, defaultView, deliveryOpen, handoffMessage, handoffStages, ownsStage, preparing, stageStatus, viewOptions, type CaseView } from './caseModel';
 import { takeRequestedPane } from './deepLink';
 import { firstOpenStep, setUiStep, uiStepsDone } from './stepGroups';
 import { StepSaveContext } from './stepSave';
@@ -313,13 +313,14 @@ function StageWork({ record, domain, review, snapshot, editable, configuration, 
 function stageNote(snapshot: AssessmentSnapshot, domain: AssessmentDomain, access: DomainAccess, hasReview: boolean) {
   const status = stageStatus(snapshot, domain);
   if (decisionLocked(snapshot)) return 'The final decision is recorded. If information changes, the owning team reopens its review to update it; the decision stays in place until Solutioning re-records it.';
+  if (preparing(snapshot)) return 'The review steps open when the case is ready. You can read the case meanwhile.';
   if (status.tone === 'not-required') return 'This review is not required for this case. That is not an approval.';
   if (status.tone === 'completed' || status.tone === 'declined') return `This review is complete: ${status.label}. Its evidence is kept below.`;
   if (status.tone === 'waiting') return domain === 'decision' ? 'The final decision opens when the required reviews are complete.' : 'This review opens when Solutioning completes its review.';
   if (domain === 'decision' && updatePending(snapshot)) return 'Update pending. The recorded decision stays in place until the reopened reviews are complete and Solutioning re-records it.';
   const editAccess = domain === 'security' ? access.securityEdit : domain === 'finance' ? access.financeEdit : access.platformEdit;
   if (!editAccess) return `Read only. The ${STAGE_LABELS[domain]} team works this review.`;
-  if (!hasReview) return 'The review steps are still being prepared. This usually takes under a minute and the page updates by itself; you can read the case meanwhile.';
+  if (!hasReview) return 'The review steps are still being prepared. This usually takes one to two minutes and the page updates by itself; you can read the case meanwhile.';
   return 'Read only.';
 }
 
@@ -384,6 +385,7 @@ export function CaseWorkspace({ record, access, refreshed, dirtyChanged, back, b
       </div>
     </header>
     {(message || error) && <p className={error ? 'guided-error' : 'cw-toast'} role={error ? 'alert' : 'status'}>{error || message}</p>}
+    {preparing(snapshot) && <p className="cw-handoff" role="status"><Glyph name="progress" /><span><b>This case is still being prepared.</b> The review stages are being set up from your organization&apos;s settings, including whether Security and Finance review it. This usually takes one to two minutes and the page updates by itself.</span></p>}
     {snapshot.finalDecision && snapshot.decisionOn && <section className={`cw-decided ${snapshot.finalDecision === 'declined' ? 'is-declined' : snapshot.finalDecision === 'conditional' ? 'is-conditional' : ''} ${pending ? 'is-pending' : ''}`}><Glyph name={snapshot.finalDecision === 'declined' ? 'decline' : 'check'} /><div><b>Final decision: {finalDecisionLabels[snapshot.finalDecision]}{pending ? ' · update pending' : ''}</b>{snapshot.decisionSummary && <p>{snapshot.decisionSummary}</p>}{pending && <p className="cw-muted">Some reviews were reopened for an update. This decision stays in place until they are complete and Solutioning re-records it.</p>}<small>Recorded {new Date(snapshot.decisionOn).toLocaleString()}{snapshot.decisionBy ? ` by ${snapshot.decisionBy}` : ''}</small></div></section>}
     {approved && <DeliveryPanel key={`${lifecycle}`} record={record} snapshot={snapshot} access={access} refreshed={refreshed} notify={setMessage} />}
     {handoff && <p className="cw-handoff" role="status"><Glyph name="progress" /><span>{handoff}</span></p>}

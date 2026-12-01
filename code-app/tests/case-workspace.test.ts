@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canReopen, canWork, defaultFocus, defaultView, deliveryOpen, handoffMessage, handoffStages, ownsStage, stageStatus, STEP_TITLES, STEP_TODO, viewOptions } from '../src/v2/redesign/caseModel.ts';
+import { canReopen, canWork, defaultFocus, defaultView, deliveryOpen, handoffMessage, handoffStages, ownsStage, preparing, stageStatus, STEP_TITLES, STEP_TODO, viewOptions } from '../src/v2/redesign/caseModel.ts';
 import { STEP_GROUPS } from '../src/v2/redesign/stepGroups.ts';
 import { activitySource, forecastActivity, hoursActivity, scoreActivity, timeline, type CaseActivity, type CaseNote } from '../src/v2/redesign/caseEvents.ts';
 import { revisedCreditDrivers } from '../src/v2/creditDefaults.ts';
@@ -75,6 +75,17 @@ test('stage status explains waiting, not-required and recorded outcomes', () => 
   assert.deepEqual(stageStatus(snapshot({ securityChecklist: 'completed', security: 726410006 }), 'security'), { tone: 'completed', label: 'Approved with conditions' });
   assert.deepEqual(stageStatus(snapshot({ platformDecision: 'declined' }), 'platform'), { tone: 'declined', label: 'Declined' });
   assert.deepEqual(stageStatus(snapshot({ finance: 'needs-information' }), 'finance'), { tone: 'attention', label: 'Needs information' });
+});
+
+test('while a case is being set up, its stages say Preparing rather than Not required', () => {
+  // Enrollment has requested the assessment; the coordinator has not yet recorded the cycle or the required reviews.
+  const setup = snapshot({ cycle: null, requestKey: 'r', platform: 'not-started', securityRequired: false, financeRequired: false });
+  assert.equal(preparing(setup), true);
+  for (const domain of ['platform', 'security', 'finance'] as const) assert.deepEqual(stageStatus(setup, domain), { tone: 'waiting', label: 'Preparing…' }, domain);
+  assert.equal(stageStatus(setup, 'decision').label, 'Waiting for reviews');
+  assert.equal(preparing({ ...setup, error: 'The coordinator could not start the assessment.' }), false, 'a setup error is shown, not a spinner');
+  assert.equal(preparing(snapshot({ securityRequired: false })), false);
+  assert.equal(stageStatus(snapshot({ securityRequired: false }), 'security').label, 'Not required');
 });
 
 test('the case opens on the requested stage, else the first stage the user can work', () => {

@@ -67,7 +67,7 @@ test('saving and newer reads invalidate older background results', () => {
 
 test('setup checks are faster but bounded; ordinary selected-record sync is not rapid polling', () => {
   assert.equal(JOURNEY_SETUP_SYNC_MS, 2000);
-  assert.equal(JOURNEY_SETUP_WINDOW_MS, 30000);
+  assert.equal(JOURNEY_SETUP_WINDOW_MS, 180000);
   assert.equal(JOURNEY_SYNC_MS, 15000);
 });
 

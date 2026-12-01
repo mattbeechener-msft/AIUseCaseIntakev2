@@ -1,6 +1,7 @@
 // Pure rules for the case page: stage status, who can work a stage, default view and focus.
 import { BASE, decisionLocked, finalDecisionLabels, decisionLabels, reviewsResolved, updatePending, type AssessmentDomain, type AssessmentSnapshot } from '../assessmentModel.ts';
 import type { DomainAccess } from '../access.ts';
+import { isPreparingJourney } from '../journeySync.ts';
 import { reviewTeams, type ReviewTeam } from './workQueue.ts';
 
 export type CaseView = 'all' | ReviewTeam;
@@ -54,7 +55,14 @@ export function included(snapshot: AssessmentSnapshot, domain: AssessmentDomain)
   return true;
 }
 
+/** The coordinator is still setting up the assessment (new case or reassessment): which reviews are required, and their
+ * steps, aren't known yet. A setup error is shown instead, so it never reads as still preparing. */
+export function preparing(snapshot: AssessmentSnapshot) {
+  return isPreparingJourney(snapshot) && !snapshot.error;
+}
+
 export function stageStatus(snapshot: AssessmentSnapshot, domain: AssessmentDomain): { tone: StageTone; label: string } {
+  if (preparing(snapshot)) return domain === 'decision' ? { tone: 'waiting', label: 'Waiting for reviews' } : { tone: 'waiting', label: 'Preparing…' };
   if (!included(snapshot, domain)) return { tone: 'not-required', label: 'Not required' };
   if ((domain === 'security' || domain === 'finance') && snapshot.platformDecision === 'declined') return { tone: 'not-required', label: 'Not pursued' };
   if (domain === 'decision') {

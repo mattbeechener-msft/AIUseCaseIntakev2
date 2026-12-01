@@ -2,7 +2,9 @@ import { BASE, JOURNEY_VERSION, type AssessmentSnapshot } from './assessmentMode
 
 export const JOURNEY_SYNC_MS = 15000;
 export const JOURNEY_SETUP_SYNC_MS = 2000;
-export const JOURNEY_SETUP_WINDOW_MS = 30000;
+// Setting up a new case takes one to two minutes (the coordinator runs once per record the intake agent saves), so the
+// page keeps checking quickly for that long.
+export const JOURNEY_SETUP_WINDOW_MS = 180000;
 
 export function canSynchronizeJourney(snapshot: AssessmentSnapshot | null, visibility: 'hidden' | 'visible') {
   return snapshot === null || visibility === 'visible';

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { JOURNEY_VERSION, type DomainReview, type ReviewState } from '../assessmentModel';
 import { loadAssessment, loadDomainReviews, loadProductConfiguration, saveDomainReview, type ProductConfiguration } from '../productData';
-import { isPreparingJourney, JOURNEY_SETUP_SYNC_MS, JOURNEY_SYNC_MS } from '../journeySync';
+import { isPreparingJourney, JOURNEY_SETUP_SYNC_MS, JOURNEY_SETUP_WINDOW_MS, JOURNEY_SYNC_MS } from '../journeySync';
 import { current } from '../workspaceStore';
 
 /** After a save the coordinator hands the case on in the background; poll quickly until then so the tracker catches up. */
@@ -46,7 +46,7 @@ export function useCaseReview(useCaseId: string, canReadReviews: boolean, paused
         finally { if (!stopped) setSyncing(false); }
       }
       running = false;
-      const fast = (preparing && Date.now() - started < 30000) || Date.now() < followUntil.current;
+      const fast = (preparing && Date.now() - started < JOURNEY_SETUP_WINDOW_MS) || Date.now() < followUntil.current;
       if (!stopped) timer = setTimeout(() => void tick(), fast ? JOURNEY_SETUP_SYNC_MS : JOURNEY_SYNC_MS);
     }
     kick.current = () => void tick();
