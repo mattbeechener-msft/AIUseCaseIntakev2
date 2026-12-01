@@ -26,6 +26,9 @@ AGENT_SCHEMA = "sams_AgenticUseCaseIntake"
 SUBMITTER_ROLE = "Agentic Use Case Submitter"
 # The agent's update skill files a requester change request on the submitter's behalf.
 SUBMITTER_GRANTS = {f"prv{action}sams_inforequest" for action in ("create", "read", "append", "appendto")}
+# Solutioning and Finance log their own hours, score and credit-forecast changes in Activity as they save them.
+ACTIVITY_AUTHOR_ROLES = ("Use Case Studio Platform Team", "Use Case Studio Finance Team")
+ACTIVITY_AUTHOR_GRANTS = {f"prv{action}sams_caseevent" for action in ("create", "read", "append")}
 AGENT_SKILLS = ("intake-interview_Kq4w9Z", "assess-agentic-use-case_Tm7b2X", "save-agentic-use-case_Sv5c1R",
                 "look-up-my-agentic-use-cases_Lk2u7M", "update-my-agentic-use-case_Up6d4T")
 
@@ -86,6 +89,12 @@ def validate_export(data, managed, dist):
         submitter_grants = {row.get("name", "").lower() for row in submitter.findall("./RolePrivileges/RolePrivilege")} if submitter is not None else set()
         if not SUBMITTER_GRANTS.issubset(submitter_grants):
             raise RuntimeError("The Submitter role cannot send requester updates; it needs Create, Read, Append and AppendTo on sams_inforequest.")
+        for name in ACTIVITY_AUTHOR_ROLES:
+            grants = {row.get("name", "").lower() for row in roles[name].findall("./RolePrivileges/RolePrivilege")}
+            if not ACTIVITY_AUTHOR_GRANTS.issubset(grants):
+                raise RuntimeError(f"The {name} role cannot record its changes in Activity; it needs Create, Read and Append on sams_caseevent.")
+            if grants & {"prvwritesams_caseevent", "prvdeletesams_caseevent"}:
+                raise RuntimeError(f"The {name} role can edit or delete Activity entries; Activity must stay append-only.")
         profile_section = customizations.find("FieldSecurityProfiles")
         profiles = ET.tostring(profile_section, encoding="unicode") if profile_section is not None else ""
         if any(name not in profiles for name in required_profiles()):

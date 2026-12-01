@@ -67,7 +67,7 @@ export function ScoreInputs({ record, stage, disabled, dirtyChanged, refreshed }
     if (!changed) return;
     const problem = scoreChangeProblem(value, feasibility, reason);
     if (problem) throw new Error(problem);
-    await savePlatformScores(record.id, value, feasibility, reason);
+    await savePlatformScores(record.id, value, feasibility, reason, stage);
     setReason(''); await refreshed();
   }
   const embedded = useStepSaver(`${stage}-scores`, changed && !disabled, persist);

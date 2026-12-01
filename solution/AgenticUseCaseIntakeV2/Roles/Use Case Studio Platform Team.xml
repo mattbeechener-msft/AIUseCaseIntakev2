@@ -3,6 +3,7 @@
   <IsCustomizable>1</IsCustomizable>
   <IsAutoAssigned>0</IsAutoAssigned>
   <RolePrivileges>
+    <RolePrivilege name="prvAppendsams_CaseEvent" level="Basic" />
     <RolePrivilege name="prvAppendsams_CaseNote" level="Basic" />
     <RolePrivilege name="prvAppendsams_ConnectorAssessment" level="Global" />
     <RolePrivilege name="prvAppendsams_InfoRequest" level="Basic" />
@@ -12,6 +13,7 @@
     <RolePrivilege name="prvAppendTosams_ConnectorAssessment" level="Global" />
     <RolePrivilege name="prvAppendTosams_UseCase" level="Global" />
     <RolePrivilege name="prvAppendTosams_UseCaseSystem" level="Global" />
+    <RolePrivilege name="prvCreatesams_CaseEvent" level="Basic" />
     <RolePrivilege name="prvCreatesams_CaseNote" level="Basic" />
     <RolePrivilege name="prvCreatesams_Connector" level="Basic" />
     <RolePrivilege name="prvCreatesams_ConnectorAssessment" level="Global" />

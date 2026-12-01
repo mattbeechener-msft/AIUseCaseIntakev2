@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { canReopen, canWork, defaultFocus, defaultView, deliveryOpen, handoffMessage, handoffStages, ownsStage, stageStatus, STEP_TITLES, STEP_TODO, viewOptions } from '../src/v2/redesign/caseModel.ts';
 import { STEP_GROUPS } from '../src/v2/redesign/stepGroups.ts';
-import { activitySource, timeline, type CaseActivity, type CaseNote } from '../src/v2/redesign/caseEvents.ts';
+import { activitySource, forecastActivity, hoursActivity, scoreActivity, timeline, type CaseActivity, type CaseNote } from '../src/v2/redesign/caseEvents.ts';
 import { revisedCreditDrivers } from '../src/v2/creditDefaults.ts';
 import { reviewTeamCandidates } from '../src/v2/productModel.ts';
 import { rejectedRequest, type AssessmentSnapshot } from '../src/v2/assessmentModel.ts';
@@ -148,4 +148,24 @@ test('owner-team choices leave out default, system and bot teams', () => {
     { teamid: '5', name: 'Use Case Studio Solutioning Owners' },
   ]);
   assert.deepEqual(teams, [{ teamid: '5', name: 'Use Case Studio Solutioning Owners' }]);
+});
+
+test('reviewer changes become Activity entries only when the value changed', () => {
+  assert.equal(hoursActivity(120, 120, 160, 'same'), null);
+  assert.equal(hoursActivity(undefined, null, 160, ''), null, 'no adjustment before or after');
+  const adjusted = hoursActivity(null, 1200, 1600, 'Pilot timings show 6 minutes, not 8.');
+  assert.deepEqual([adjusted?.kind, adjusted?.team, adjusted?.title], ['override', 'finance', 'Finance adjusted the usable hours to 1,200 / month']);
+  assert.equal(adjusted?.detail, 'Was the Solutioning estimate. Solutioning estimate: 1,600 hours / month. Pilot timings show 6 minutes, not 8.');
+  const removed = hoursActivity(110, null, 160, 'stale reason');
+  assert.match(removed?.title ?? '', /removed its hours adjustment/);
+  assert.doesNotMatch(removed?.detail ?? '', /stale reason/);
+
+  assert.equal(scoreActivity({ value: 4, feasibility: 3 }, { value: 4, feasibility: 3 }, 'x', 'platform'), null);
+  const scores = scoreActivity({ value: 4, feasibility: null }, { value: 4, feasibility: 2 }, 'Needs a custom connector.', 'decision');
+  assert.deepEqual([scores?.kind, scores?.team, scores?.title, scores?.detail], ['scores', 'decision', 'Solutioning set the scores to value 4 and feasibility 2', 'Was value 4 and feasibility not set. Needs a custom connector.']);
+
+  assert.equal(forecastActivity(75000, 75000, 'x'), null);
+  const forecast = forecastActivity(null, 30000, ' 200 invoices x 150 credits ');
+  assert.deepEqual([forecast?.kind, forecast?.team, forecast?.title, forecast?.detail], ['forecast', 'platform', 'Solutioning revised the credit forecast to 30,000 credits / month', 'Was unknown credits / month. 200 invoices x 150 credits']);
+  assert.equal(activitySource({ kind: 'forecast', title: forecast?.title ?? '' }), null, 'named for the reviewer who saved it, not the intake agent');
 });

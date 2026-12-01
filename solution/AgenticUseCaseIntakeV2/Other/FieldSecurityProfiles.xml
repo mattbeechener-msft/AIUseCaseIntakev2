@@ -1366,6 +1366,14 @@
         <CanCreate>4</CanCreate>
         <CanReadUnmasked>0</CanReadUnmasked>
       </FieldPermission>
+      <FieldPermission>
+        <EntityName>sams_usecase</EntityName>
+        <AttributeName>sams_valuequadrant</AttributeName>
+        <CanRead>4</CanRead>
+        <CanUpdate>4</CanUpdate>
+        <CanCreate>4</CanCreate>
+        <CanReadUnmasked>0</CanReadUnmasked>
+      </FieldPermission>
     </FieldPermissions>
   </FieldSecurityProfile>
   <FieldSecurityProfile name="Use Case Studio Shared Status Reader" description="Use Case Studio domain column policy. Assignment is additive; table and record privileges still apply." fieldsecurityprofileid="{1e41cb67-fc89-5ba5-a903-a7dc8fd9952a}">

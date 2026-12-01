@@ -78,13 +78,13 @@ Import the newer managed package over the old one (*Upgrade*). Your configuratio
 cases are kept. Version 1 isn't needed for a clean install or an upgrade: the v2 solution carries
 everything it uses.
 
-After upgrading from a build earlier than 2.5.0, run the data migration once so existing cases show
-Finance's usable hours and log the first manual score change in Activity. It's a dry run unless you add
-`--apply`, and it reports every row it would change:
+After upgrading from a build earlier than 2.5.0, run the data migration once so existing cases show the
+hours Finance uses in the business case. It's a dry run unless you add `--apply`, and it reports every row
+it would change:
 
 ```powershell
 python .\scripts\migrate_v24.py --environment https://<env>.crm.dynamics.com --tenant <tenant-id> `
-  --expected-org-id <organization-id> --report .\evidence\migrate.json --steps summary,snapshot
+  --expected-org-id <organization-id> --report .\evidence\migrate.json --steps summary
 ```
 
 To apply changes you've made to the source instead:
@@ -93,7 +93,7 @@ To apply changes you've made to the source instead:
 # Tables and columns (dry run unless you add --apply). Works with or without version 1 in the environment.
 python .\scripts\deploy_v2_schema.py --environment https://<env>.crm.dynamics.com --tenant <tenant-id> `
   --expected-org-id <organization-id>
-# Column security for new protected columns (dry run unless you add --apply; backs up any column it changes)
+# Roles and column security (dry run unless you add --apply; backs up any column it changes)
 python .\scripts\configure_guided_security.py --environment https://<env>.crm.dynamics.com --tenant <tenant-id> `
   --expected-org-id <organization-id> --output .\evidence
 # Flows: pick the kinds you changed. The script backs up each flow before updating it.

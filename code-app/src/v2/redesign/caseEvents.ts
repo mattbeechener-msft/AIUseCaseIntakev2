@@ -45,3 +45,31 @@ export function activitySource(entry: Pick<CaseActivity, 'kind' | 'title'>): str
   if (entry.kind === 'response') return 'Requester';
   return null;
 }
+
+/** An Activity entry the app records as it saves a reviewer's change, so it shows at once and names who made it. */
+export interface ActivityEntry { kind: CaseEventKind; team: TeamKey; title: string; detail: string }
+const amount = (value: number | null | undefined) => value === null || value === undefined ? 'unknown' : new Intl.NumberFormat('en-US').format(value);
+const detail = (...parts: (string | null | undefined)[]) => parts.map(part => part?.trim()).filter(Boolean).join(' ').slice(0, 4000);
+
+/** Finance's usable-hours figure for the business case; null when it uses the Solutioning estimate. */
+export function hoursActivity(before: number | null | undefined, after: number | null | undefined, solutioningHours: number | null, reason: string | null | undefined): ActivityEntry | null {
+  const was = before ?? null, now = after ?? null;
+  if (was === now) return null;
+  return {
+    kind: 'override', team: 'finance',
+    title: now === null ? 'Finance removed its hours adjustment; the business case uses the Solutioning estimate' : `Finance adjusted the usable hours to ${amount(now)} / month`,
+    detail: detail(`Was ${was === null ? 'the Solutioning estimate' : `${amount(was)} hours / month`}.`, `Solutioning estimate: ${amount(solutioningHours)} hours / month.`, now === null ? null : reason),
+  };
+}
+
+type Scores = { value: number | null; feasibility: number | null };
+const scoreText = (scores: Scores) => `value ${scores.value ?? 'not set'} and feasibility ${scores.feasibility ?? 'not set'}`;
+export function scoreActivity(before: Scores, after: Scores, reason: string, stage: 'platform' | 'decision'): ActivityEntry | null {
+  if (before.value === after.value && before.feasibility === after.feasibility) return null;
+  return { kind: 'scores', team: stage, title: `Solutioning set the scores to ${scoreText(after)}`, detail: detail(`Was ${scoreText(before)}.`, reason) };
+}
+
+export function forecastActivity(before: number | null, after: number | null, rationale: string): ActivityEntry | null {
+  if (before === after) return null;
+  return { kind: 'forecast', team: 'platform', title: `Solutioning revised the credit forecast to ${amount(after)} credits / month`, detail: detail(`Was ${amount(before)} credits / month.`, rationale) };
+}

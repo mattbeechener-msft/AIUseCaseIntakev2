@@ -32,7 +32,10 @@ class PackageTests(unittest.TestCase):
         roles = ET.SubElement(customizations, "Roles")
         for name in P.ROLES:
             role = ET.SubElement(roles, "Role", {"name": name})
-            ET.SubElement(role, "RolePrivileges")
+            grants = ET.SubElement(role, "RolePrivileges")
+            if name in P.ACTIVITY_AUTHOR_ROLES:
+                for action in ["Create", "Read", "Append"]:
+                    ET.SubElement(grants, "RolePrivilege", {"name": f"prv{action}sams_CaseEvent", "level": "Basic"})
         submitter = ET.SubElement(ET.SubElement(roles, "Role", {"name": P.SUBMITTER_ROLE}), "RolePrivileges")
         for action in ["Create", "Read", "Append", "AppendTo"]:
             ET.SubElement(submitter, "RolePrivilege", {"name": f"prv{action}sams_InfoRequest", "level": "Basic"})
@@ -106,7 +109,14 @@ class PackageTests(unittest.TestCase):
             role = next(row for row in customizations.find("Roles") if row.get("name") == P.SUBMITTER_ROLE)
             grants = role.find("RolePrivileges")
             grants.remove(next(row for row in grants if row.get("name") == "prvCreatesams_InfoRequest"))
-        for change, message in [(extra_finance_privilege, "Finance role"), (executive_write, "Executive role"), (submitter_cannot_request_updates, "Submitter role")]:
+        def finance_cannot_log_activity(_, customizations, entries):
+            grants = next(row for row in customizations.find("Roles") if row.get("name") == "Use Case Studio Finance Team").find("RolePrivileges")
+            grants.remove(next(row for row in grants if row.get("name") == "prvCreatesams_CaseEvent"))
+        def platform_can_edit_activity(_, customizations, entries):
+            role = next(row for row in customizations.find("Roles") if row.get("name") == "Use Case Studio Platform Team")
+            ET.SubElement(role.find("RolePrivileges"), "RolePrivilege", {"name": "prvWritesams_CaseEvent"})
+        for change, message in [(extra_finance_privilege, "Finance role"), (executive_write, "Executive role"), (submitter_cannot_request_updates, "Submitter role"),
+                                (finance_cannot_log_activity, "record its changes in Activity"), (platform_can_edit_activity, "append-only")]:
             with self.assertRaisesRegex(RuntimeError, message):
                 P.validate_export(self.archive(mutate=change), False, self.dist)
 

@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <Name>sams_agenticusecasestudiov2_21926</Name>
-  <AppVersion>2026-12-01T16:10:29Z</AppVersion>
+  <AppVersion>2026-12-01T17:09:38Z</AppVersion>
   <Status>Ready</Status>
   <CreatedByClientVersion>0.0.0.0</CreatedByClientVersion>
   <MinClientVersion>0.0.0.0</MinClientVersion>
@@ -28,11 +28,11 @@
   <IsCustomizable>1</IsCustomizable>
   <CodeAppPackageUris>
     <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/index.html_ContentType_text/html</CodeAppPackageUri>
-    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/LegacyAssessmentJourney-BcQqJdZr.js_ContentType_application/javascript</CodeAppPackageUri>
-    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/LegacyValueWorkspace-WCVZV5qL.js_ContentType_application/javascript</CodeAppPackageUri>
-    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/SecurityWorkspace-udPVPUi0.js_ContentType_application/javascript</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/LegacyAssessmentJourney-CqjDwmPU.js_ContentType_application/javascript</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/LegacyValueWorkspace-Dy3hA9K4.js_ContentType_application/javascript</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/SecurityWorkspace-BTOHq24l.js_ContentType_application/javascript</CodeAppPackageUri>
     <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/index-BGoMIc1E.css_ContentType_text/css</CodeAppPackageUri>
-    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/index-DfqHwYcM.js_ContentType_application/javascript</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/index-YDcJNqdG.js_ContentType_application/javascript</CodeAppPackageUri>
     <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/microsoftConnectors-Chm8GGP8.js_ContentType_application/javascript</CodeAppPackageUri>
     <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/favicon.svg_ContentType_image/svg+xml</CodeAppPackageUri>
   </CodeAppPackageUris>

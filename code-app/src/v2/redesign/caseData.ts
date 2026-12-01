@@ -1,6 +1,6 @@
 // Shared case notes (sams_casenote) and the activity timeline (sams_caseevent) for the case page.
 import { createRow, GUID, readRows } from '../data';
-import { caseEventKind, TEAM_VALUES, teamKey, type CaseActivity, type CaseNote, type NoteTeam } from './caseEvents';
+import { caseEventKind, caseEventValue, TEAM_VALUES, teamKey, type ActivityEntry, type CaseActivity, type CaseNote, type NoteTeam } from './caseEvents';
 
 export { timeline, type CaseActivity, type CaseNote, type NoteTeam } from './caseEvents';
 
@@ -37,4 +37,26 @@ export async function loadCaseActivity(useCaseId: string): Promise<CaseActivity[
     if (!kind) return [];
     return [{ id: text(row.sams_caseeventid), kind, title: text(row.sams_title), detail: text(row.sams_detail), team: teamKey(row.sams_team as number), at: text(row.sams_occurredon), author: author(row) }];
   });
+}
+
+const activityListeners = new Set<(useCaseId: string) => void>();
+/** The case page reloads its Activity pane when the app records an entry for that case. */
+export function onCaseActivity(listener: (useCaseId: string) => void) {
+  activityListeners.add(listener);
+  return () => { activityListeners.delete(listener); };
+}
+
+/** Records a reviewer's change in Activity as part of saving it. The change itself is already saved before this runs; the
+ * entry is created as the signed-in reviewer, whose role can add entries but not edit or delete them. */
+export async function recordCaseActivity(useCaseId: string, caseNumber: string | null | undefined, entry: ActivityEntry | null): Promise<void> {
+  if (!entry) return;
+  if (!GUID.test(useCaseId)) throw new Error('The use case identifier is invalid.');
+  const id = crypto.randomUUID();
+  await createRow('sams_caseevents', {
+    sams_caseeventid: id, sams_name: `${caseNumber || 'Use case'} / ${entry.kind}`.slice(0, 100),
+    sams_eventkey: `${useCaseId}:${entry.kind}:${id}`, sams_kind: caseEventValue(entry.kind), sams_team: TEAM_VALUES[entry.team],
+    sams_title: entry.title.slice(0, 300), sams_detail: entry.detail || null, sams_occurredon: new Date().toISOString(),
+    sams_sourceid: useCaseId, 'sams_UseCaseId@odata.bind': `/sams_usecases(${useCaseId})`,
+  });
+  activityListeners.forEach(listener => listener(useCaseId));
 }

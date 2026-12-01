@@ -19,14 +19,17 @@ READ = {"Read": "Global"}
 LINK = {"Read": "Global", "AppendTo": "Global"}
 EDIT = {"Create": "Global", "Read": "Global", "Write": "Global", "Append": "Global", "AppendTo": "Global"}
 DOMAIN_WRITE = {"Read": "Basic", "Write": "Basic"}
-# 2.4: shared notes and information requests are readable by every reviewer; authors edit their own. Activity is flow-written.
+# 2.4: shared notes and information requests are readable by every reviewer; authors edit their own. Activity is
+# append-only: flows write most entries, and Solutioning and Finance add the entries for their own changes as they save
+# them (so they show at once). Nobody but Product Admin can edit or delete an entry.
 REVIEW_COLLABORATION = {
     "sams_casenote": {"Create": "Basic", "Read": "Global", "Write": "Basic", "Append": "Basic"},
     "sams_inforequest": {"Create": "Basic", "Read": "Global", "Write": "Basic", "Append": "Basic"},
     "sams_caseevent": READ,
 }
+ACTIVITY_AUTHOR = {"Create": "Basic", "Read": "Global", "Append": "Basic"}
 CORE = {"sams_usecase": LINK, "sams_usecasesystem": READ, "sams_productconfiguration": READ, "sams_connector": LINK, "sams_connectorassessment": READ, **REVIEW_COLLABORATION}
-PLATFORM = {**CORE, "sams_usecase": EDIT, "sams_usecasesystem": EDIT, "sams_domainreview": DOMAIN_WRITE, "sams_connectorassessment": EDIT, "sams_connector": {"Create": "Basic", **LINK}}
+PLATFORM = {**CORE, "sams_usecase": EDIT, "sams_usecasesystem": EDIT, "sams_domainreview": DOMAIN_WRITE, "sams_connectorassessment": EDIT, "sams_connector": {"Create": "Basic", **LINK}, "sams_caseevent": ACTIVITY_AUTHOR}
 SECURITY = {
     **CORE, "sams_connector": {"Create": "Basic", "Write": "Global", **LINK}, "sams_governanceclass": LINK, "sams_governancerule": READ,
     "sams_connectorassessment": EDIT, "sams_securityreview": LINK,
@@ -36,7 +39,7 @@ SECURITY = {
 FINANCE = {
     **CORE, "sams_financeestimate": {"Read": "Global", "Write": "Global", "Append": "Global", "AppendTo": "Global"}, "sams_roiactual": EDIT,
     "sams_businessoutcome": EDIT, "sams_roiconfiguration": EDIT, "sams_domainreview": DOMAIN_WRITE,
-    "sams_financecostline": {**EDIT, "Delete": "Global"},
+    "sams_financecostline": {**EDIT, "Delete": "Global"}, "sams_caseevent": ACTIVITY_AUTHOR,
 }
 EXECUTIVE = {
     **CORE, "sams_financeestimate": READ, "sams_roiactual": READ,

@@ -42,6 +42,8 @@ access. Don't assign them in a new install.
 | Reopen a completed review, with a reason | Own review and the decision | Own review | Own review | No | Yes |
 | Ask the requester (Needs information) | Yes | Yes | Yes | No | Yes |
 | Add notes | Yes | Yes | Yes | No | Yes |
+| Read the case Activity | Yes | Yes | Yes | Yes | Yes |
+| Edit or delete an Activity entry | No | No | No | No | Yes |
 
 **Submitters** update their own idea, or answer a reviewer's question, through the intake agent while
 the case is *Submitted* or *Needs information*. Questions and the final decision reach them by email.
@@ -55,4 +57,8 @@ the case is *Submitted* or *Needs information*. Questions and the final decision
   before sharing widely.
 - **"View as"** in the case workspace changes which team's work is in focus. It never widens what you can
   do.
+- **Activity is append-only.** Flows write most entries. Solutioning's credit forecast and score changes,
+  and Finance's hours adjustments, are recorded by the app as the reviewer saves them, so they appear at
+  once under that reviewer's name. That's why the Solutioning and Finance roles can create Activity
+  entries. No team role can edit or delete one.
 - **One team per person is simplest.** Someone in two teams gets both teams' permissions.

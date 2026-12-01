@@ -10,7 +10,9 @@ import type { SecurityReview } from './security';
 import { current, installWorkspace, updateWorkspace } from './workspaceStore';
 import { endConnectorWork, startConnectorWork } from './connectorSync';
 import { newCatalogFields, updatedCatalogFields, type CatalogImport } from './catalogWorkbook';
-import { priorityFor, scoreChangeProblem } from './redesign/quadrant';
+import { priorityFor, quadrantFor, quadrantValue, scoreChangeProblem } from './redesign/quadrant';
+import { recordCaseActivity } from './redesign/caseData';
+import { forecastActivity, hoursActivity, scoreActivity, type ActivityEntry } from './redesign/caseEvents';
 
 type Field = string | number | boolean | null | undefined;
 interface RawConnector extends Record<string, Field> { sams_connectorid: string; sams_name: string }
@@ -266,32 +268,46 @@ export async function reviewCaseConnector(planId: string, input: { cycle: string
     return { state: 'pending' };
   });
 }
+/** Activity for a change the app has just saved. The saved change stands even if the entry can't be written. */
+async function logActivity(id: string, entry: ActivityEntry | null) {
+  if (!entry) return;
+  try { await recordCaseActivity(id, current().records.find(row => row.id === id)?.number, entry); }
+  catch (failure) { console.error('The change is saved, but its Activity entry could not be recorded.', failure); }
+}
 export async function savePlatformForecast(id: string, credits: number | null, tool: number | null, rationale: string, previous?: { credits: number | null; drivers: string | null }) {
   await editablePlan(id);
   if (credits !== null && (!isAmount(credits) || !Number.isInteger(credits)) || tool !== null && !TOOL_OPTIONS.some(value => value === tool) || !rationale.trim()) throw new Error('Provide a valid monthly credit forecast, supported tool and rationale.');
   const drivers = previous && previous.credits !== credits ? { sams_creditdrivers: revisedCreditDrivers(previous.drivers, previous.credits, credits, rationale) } : {};
   await updateRow('sams_usecases', id, { sams_estimatedmonthlycredits: credits, sams_creditband: creditBandFor(credits), sams_recommendedtool: tool, sams_rationale: rationale.trim(), ...drivers });
+  if (previous) await logActivity(id, forecastActivity(previous.credits, credits, rationale));
 }
 export async function savePlatformBaseline(id: string, hours: number | null, assumptions: string) {
   await editablePlan(id);
   if (hours !== null && (!Number.isInteger(hours) || hours < 0 || hours > 1000000) || !assumptions.trim()) throw new Error('Provide whole usable team hours (or unknown) and their evidence.');
   await updateRow('sams_usecases', id, { sams_hourssavedpermonth: hours, sams_assumptions: assumptions.trim() });
 }
-/** Solutioning's manual value and feasibility scores, from its last step or the final decision. Priority follows them. */
-export async function savePlatformScores(id: string, value: number | null, feasibility: number | null, reason: string) {
+/** Solutioning's manual value and feasibility scores, from its last step or the final decision. Priority and the quadrant
+ * follow them and are saved with them, so the matrix, list filters and sorting update at once. */
+export async function savePlatformScores(id: string, value: number | null, feasibility: number | null, reason: string, stage: 'platform' | 'decision' = 'platform') {
   permission('platformEdit');
   const snapshot = await loadAssessment(id);
   if (!guidedEditable(snapshot)) throw new Error('The final decision is recorded. Reopen the decision before changing the scores.');
   const problem = scoreChangeProblem(value, feasibility, reason);
   if (problem) throw new Error(problem);
-  await updateRow('sams_usecases', id, { sams_valuescore: value, sams_feasibilityscore: feasibility, sams_priorityscore: priorityFor(value, feasibility), sams_scorereason: reason.trim() });
+  const record = current().records.find(row => row.id === id);
+  const before = { value: record?.valueScore ?? null, feasibility: record?.feasibilityScore ?? null };
+  const quadrant = quadrantFor(value, feasibility);
+  await updateRow('sams_usecases', id, { sams_valuescore: value, sams_feasibilityscore: feasibility, sams_priorityscore: priorityFor(value, feasibility), sams_valuequadrant: quadrant ? quadrantValue(quadrant) : null, sams_scorereason: reason.trim() });
+  await logActivity(id, scoreActivity(before, { value, feasibility }, reason, stage));
 }
 export async function saveFinancialCase(item: FinancialCase, rates: OrganizationRates, original?: Pick<FinancialCase, 'hoursMonthly' | 'department'>, creditSource?: { override: CreditOverride | null }, benefitsBefore?: BusinessOutcome[]) {
   permission('financeEdit');
   const snapshot = await loadAssessment(item.id);
   if (decisionLocked(snapshot)) throw new Error('Reopen the Solutioning review before editing a forecast after the final decision. Monthly actuals remain separate.');
+  const hoursBefore = current().financial.find(row => row.id === item.id)?.hoursOverride ?? null;
   if (benefitsBefore) await saveBenefitDecisions(benefitsBefore, item.outcomes);
   await saveEstimate(item, rates, original, creditSource); await reloadFinance();
+  if (item.hoursOverride !== undefined) await logActivity(item.id, hoursActivity(hoursBefore, item.hoursOverride, item.hoursMonthly, item.hoursOverrideReason));
 }
 export async function saveSecurityControls(id: string, controls: string) {
   permission('securityEdit'); const snapshot = await loadAssessment(id);

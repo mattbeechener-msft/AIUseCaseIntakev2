@@ -4,6 +4,7 @@
   <IsAutoAssigned>0</IsAutoAssigned>
   <RolePrivileges>
     <RolePrivilege name="prvAppendsams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvAppendsams_CaseEvent" level="Basic" />
     <RolePrivilege name="prvAppendsams_CaseNote" level="Basic" />
     <RolePrivilege name="prvAppendsams_FinanceCostLine" level="Global" />
     <RolePrivilege name="prvAppendsams_FinanceEstimate" level="Global" />
@@ -18,6 +19,7 @@
     <RolePrivilege name="prvAppendTosams_RoiConfiguration" level="Global" />
     <RolePrivilege name="prvAppendTosams_UseCase" level="Global" />
     <RolePrivilege name="prvCreatesams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvCreatesams_CaseEvent" level="Basic" />
     <RolePrivilege name="prvCreatesams_CaseNote" level="Basic" />
     <RolePrivilege name="prvCreatesams_FinanceCostLine" level="Global" />
     <RolePrivilege name="prvCreatesams_InfoRequest" level="Basic" />

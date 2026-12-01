@@ -718,9 +718,6 @@ def coordinator():
         "financeProject": "@string(outputs('Financial_inputs')?['project'])",
         "securityPlans": "@string(variables('PlanPolicyInputs'))",
         "outcomes": "@" + goals,
-        # Read only to log Activity (never to reopen a review), so adding them did not need a new fingerprint version.
-        "financeHoursOverride": f"@if(equals({estimate}?['sams_hoursoverride'],null),'',string({estimate}?['sams_hoursoverride']))",
-        "scores": f"@string(createArray({CASE}?['sams_valuescore'],{CASE}?['sams_feasibilityscore']))",
     })
     tool = f"coalesce({CASE}?['sams_finaltool'],{CASE}?['sams_recommendedtool'])"
     work = insert_before(work, "Current_input_snapshot", {"Finance_change_inputs": D.compose({
@@ -875,66 +872,8 @@ def coordinator():
         "Info_needed_text": D.compose(f"@if(empty(body('Info_needed_lines')),null,take(join(body('Info_needed_lines'),concat({nl},{nl})),2000))"),
         "Info_needed_key": D.compose("@concat(" + ",'|',".join(f"if({asking(row, required)},{row}?['sams_appliedrevision'],'')" for row, label, required in asks) + ")"),
     })
-    # Platform's change to the intake agent's credit forecast is logged in Activity (once per change, never on a new cycle).
-    previous_tools = "outputs('Previous_input_snapshot')?['platformTools']"
-    previous_credits = f"if(empty({previous_tools}),null,json({previous_tools})[2])"
-    credits_now = f"{CASE}?['sams_estimatedmonthlycredits']"
-    shown = lambda value: f"if(equals({value},null),'unknown',formatNumber({value},'#,##0'))"
-    revised = f"and(not(variables('NewCycle')),equals(outputs('Previous_input_snapshot')?['v'],{SNAPSHOT_VERSION}),not(empty({previous_tools})),not(equals(string({previous_credits}),string({credits_now}))))"
-    work = insert_before(work, "Write_authoritative_summary", {
-        "Record_forecast_activity": D.scope({
-            "Forecast_revised": D.truth(revised, {
-                "Write_forecast_revision": D.create("sams_caseevents", {
-                    "sams_name": f"@concat(coalesce({CASE}?['sams_usecasenumber'],'Use case'),' / forecast')",
-                    "sams_eventkey": f"@concat({CASE}?['sams_usecaseid'],':forecast:',string({previous_credits}),'>',string({credits_now}),':',formatDateTime(utcNow(),'yyyyMMddHH'))",
-                    "sams_kind": B + 1, "sams_team": B,
-                    "sams_title": f"@concat('Solutioning revised the credit forecast to ',{shown(credits_now)},' credits / month')",
-                    "sams_detail": f"@take(concat('Was ',{shown(previous_credits)},' credits / month. ',trim(coalesce({CASE}?['sams_rationale'],''))),4000)",
-                    "sams_occurredon": "@utcNow()", "sams_sourceid": f"@{CASE}?['sams_usecaseid']",
-                    "sams_UseCaseId@odata.bind": f"@concat('/sams_usecases(',{CASE}?['sams_usecaseid'],')')",
-                }),
-            }),
-        }),
-    })
-    previous_snapshot, current_snapshot = "outputs('Previous_input_snapshot')", "outputs('Current_input_snapshot')"
-
-    def revised_since(key, missing=None):
-        # A key absent from a snapshot written before it existed logs nothing, unless its value before the upgrade is
-        # known (missing): no Finance hours adjustment could exist then, so the first one after the upgrade is logged.
-        before = f"{previous_snapshot}?['{key}']" if missing is None else f"coalesce({previous_snapshot}?['{key}'],'{missing}')"
-        known = "" if missing is not None else f"not(equals({previous_snapshot}?['{key}'],null)),"
-        return f"and(not(variables('NewCycle')),equals({previous_snapshot}?['v'],{SNAPSHOT_VERSION}),{known}not(equals({before},{current_snapshot}?['{key}'])))"
-
-    def stamp(kind):
-        return f"concat({CASE}?['sams_usecaseid'],':{kind}:',coalesce({previous_snapshot}?['{kind}'],''),'>',{current_snapshot}?['{kind}'],':',formatDateTime(utcNow(),'yyyyMMddHH'))"
-
-    case_link = {"sams_occurredon": "@utcNow()", "sams_sourceid": f"@{CASE}?['sams_usecaseid']", "sams_UseCaseId@odata.bind": f"@concat('/sams_usecases(',{CASE}?['sams_usecaseid'],')')"}
-    adjusted = f"{current_snapshot}?['financeHoursOverride']"
-    estimate_hours = f"{CASE}?['sams_hourssavedpermonth']"
-    score_text = lambda scores: f"concat('value ',if(equals(json({scores})[0],null),'not set',string(json({scores})[0])),' and feasibility ',if(equals(json({scores})[1],null),'not set',string(json({scores})[1])))"
-    scores_now, scores_before = f"{current_snapshot}?['scores']", f"{previous_snapshot}?['scores']"
-    work = insert_before(work, "Write_authoritative_summary", {
-        "Record_value_activity": D.scope({
-            "Finance_hours_revised": D.truth(revised_since("financeHoursOverride", missing=""), {
-                "Write_finance_hours_revision": D.create("sams_caseevents", {
-                    "sams_name": f"@concat(coalesce({CASE}?['sams_usecasenumber'],'Use case'),' / hours')",
-                    "sams_eventkey": f"@{stamp('financeHoursOverride')}", "sams_kind": B + 6, "sams_team": B + 1,
-                    "sams_title": f"@if(empty({adjusted}),'Finance removed its hours adjustment; the business case uses the Solutioning estimate',concat('Finance adjusted the usable hours to ',{adjusted},' / month'))",
-                    "sams_detail": f"@take(concat('Solutioning estimate: ',{shown(estimate_hours)},' hours / month. ',trim(coalesce({estimate}?['sams_hoursoverridereason'],''))),4000)",
-                    **case_link,
-                }),
-            }),
-            "Scores_revised": D.truth(revised_since("scores"), {
-                "Write_score_revision": D.create("sams_caseevents", {
-                    "sams_name": f"@concat(coalesce({CASE}?['sams_usecasenumber'],'Use case'),' / scores')",
-                    "sams_eventkey": f"@{stamp('scores')}", "sams_kind": B + 10, "sams_team": B,
-                    "sams_title": f"@concat('Solutioning set the scores to ',{score_text(scores_now)})",
-                    "sams_detail": f"@take(concat('Was ',{score_text(scores_before)},'. ',trim(coalesce({CASE}?['sams_scorereason'],''))),4000)",
-                    **case_link,
-                }),
-            }),
-        }),
-    })
+    # Solutioning's credit forecast, its score changes and Finance's hours adjustment are logged in Activity by the app as it
+    # saves them (who changed what is known there at once), so this run neither waits for nor duplicates those entries.
     scored = f"and(not(equals({value},null)),not(equals({feasible},null)),{D.member(value, [1, 2, 3, 4, 5])},{D.member(feasible, [1, 2, 3, 4, 5])})"
     summary = work["Write_authoritative_summary"]["inputs"]["parameters"]
     summary["item/sams_forecastroipercent"] = "@outputs('Forecast_roi')"
@@ -979,10 +918,6 @@ def coordinator():
     reordered_after = result["actions"]["Enrolled_or_requested"]["actions"]["Coordinate_cycle"]["actions"]
     successor = next(name for name, action in reordered_after.items() if "Prepare_changed_intake_outcomes" in (action.get("runAfter") or {}))
     reordered_after[successor]["runAfter"] = {"Prepare_changed_intake_outcomes": ["Succeeded", "Failed", "TimedOut"]}
-    # The forecast, hours and score Activity entries are informational too: the summary is written whether or not they were recorded.
-    informational = ["Succeeded", "Failed", "TimedOut", "Skipped"]
-    reordered_after["Record_value_activity"]["runAfter"] = {"Record_forecast_activity": informational}
-    reordered_after["Write_authoritative_summary"]["runAfter"] = {"Record_value_activity": informational}
     events = result["actions"]["Queue_notifications"]["actions"]["Queue_current_events"]["actions"]
     reopened = {}
     for prefix, domain, number, state_name, required, change_name, review_row in [
@@ -1024,6 +959,11 @@ def coordinator():
     for action in ordered.values():
         action["runAfter"] = {}
     events = D.chain(ordered)
+    # Each notification checks and queues its own delivery (distinct event keys, no shared variables), so they run side by
+    # side once the requester's name is known. Runs are serialized, so this also shortens the wait for the next case.
+    for name in events:
+        if name.startswith("Notify_"):
+            events[name]["runAfter"] = {"Requester_name": ["Succeeded"]}
     result["actions"]["Queue_notifications"]["actions"]["Queue_current_events"]["actions"] = events
     # Each recorded decision is its own email: re-recording after an update sends an 'Updated:' email in the same cycle.
     email = events["Notify_submitter_after_decision"]["actions"]

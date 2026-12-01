@@ -19,6 +19,7 @@ GUIDED_PROFILE_NAMES = {
     "Use Case Studio Platform Connector Plan Editor",
     "Use Case Studio Legacy Security Detail Editor",
 }
+PLATFORM_OUTPUTS = {("sams_usecase", "sams_valuequadrant")}
 
 
 def policy():
@@ -27,6 +28,8 @@ def policy():
     C.ALL.update(public | private)
     all_columns = C.ALL
     C.PROFILES["Use Case Studio Shared Status Reader"] = (public, 4, 0, 0)
+    # Solutioning saves the quadrant with the scores it sets, so the matrix, list filters and sorting update at once.
+    C.PROFILES["Use Case Studio Platform Detail Editor"] = (C.pairs(C.PLATFORM) | PLATFORM_OUTPUTS, 4, 4, 4)
     C.PROFILES["Use Case Studio Connector Policy Editor"] = (C.pairs(C.POLICY) | C.pairs(CATALOG_POLICY), 4, 4, 4)
     C.PROFILES["Use Case Studio Platform Connector Plan Editor"] = (C.pairs(PLATFORM_PLAN), 4, 4, 4)
     C.PROFILES["Use Case Studio Legacy Security Detail Editor"] = (private, 4, 4, 4)

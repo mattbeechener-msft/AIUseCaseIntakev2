@@ -23,6 +23,14 @@ class DomainWorkspaceTests(unittest.TestCase):
         for role in (PLATFORM, FINANCE):
             self.assertEqual(role["sams_domainreview"], {"Read": "Basic", "Write": "Basic"})
 
+    def test_activity_is_append_only_for_the_teams_that_log_their_own_changes(self):
+        for role in (PLATFORM, FINANCE):
+            self.assertEqual(role["sams_caseevent"], {"Create": "Basic", "Read": "Global", "Append": "Basic"})
+        for name, role in ROLES.items():
+            if name != "Use Case Studio Product Admin":
+                self.assertFalse({"Write", "Delete"} & set(role["sams_caseevent"]), name)
+        self.assertEqual(ROLES["Use Case Studio Security Team"]["sams_caseevent"], {"Read": "Global"})
+
     def test_security_owns_catalog_classification_but_not_advanced_governance_rules(self):
         security = ROLES["Use Case Studio Security Team"]
         self.assertEqual(security["sams_securitydecisionrequest"]["Create"], "Basic")

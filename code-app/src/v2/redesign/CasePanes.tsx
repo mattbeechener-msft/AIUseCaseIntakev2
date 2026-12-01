@@ -9,7 +9,7 @@ import { currentConnectorDecision } from '../connectorPolicy';
 import { Glyph, type GlyphName } from '../Icons';
 import { current, financeSkipped } from '../workspaceStore';
 import { activitySource, CASE_EVENT_ICONS } from './caseEvents';
-import { addCaseNote, loadCaseActivity, loadCaseNotes, timeline, type CaseActivity, type CaseNote, type NoteTeam } from './caseData';
+import { addCaseNote, loadCaseActivity, loadCaseNotes, onCaseActivity, timeline, type CaseActivity, type CaseNote, type NoteTeam } from './caseData';
 import { relativeAge } from './dates';
 import { QUADRANT_LABELS, quadrantFor, quadrantFromValue } from './quadrant';
 import { DEFAULT_CURRENCY, intakeValue } from './value';
@@ -219,6 +219,7 @@ export function CasePanes({ record, access, version, initial, lifecycle }: { rec
     setError(noteRows.status === 'rejected' || eventRows.status === 'rejected' ? 'Some notes or activity could not be loaded. Refresh to try again.' : '');
   }, [record.id]);
   useEffect(() => { void Promise.resolve().then(load); }, [load, version]);
+  useEffect(() => onCaseActivity(id => { if (id === record.id) void load(); }), [load, record.id]);
   const entries = timeline(events, notes);
   const canWrite = (team: NoteTeam) => team === 'platform' ? access.platformEdit : team === 'security' ? access.securityEdit : access.financeEdit;
   const tabs: { id: PaneId; label: string; icon: GlyphName; badge?: number }[] = [
