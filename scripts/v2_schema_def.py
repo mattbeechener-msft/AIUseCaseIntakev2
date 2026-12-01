@@ -56,6 +56,8 @@ TABLES = [
             ("ConservativeReduction", "Conservative Time Reduction Percent", "decimal", {"max": 100}),
             ("AmbitiousIncrease", "Ambitious Time Increase Percent", "decimal", {"max": 100}),
             ("FinanceReviewed", "Assumptions Reviewed by Finance", "bool", {}),
+            # Months after go-live when Finance's single post-go-live review is due (blank means 3).
+            ("ActualsReviewMonths", "Post-go-live Review After (Months)", "int", {"min": 1, "max": 24}),
         ],
     },
     {

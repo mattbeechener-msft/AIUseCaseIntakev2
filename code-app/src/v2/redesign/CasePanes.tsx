@@ -4,7 +4,7 @@ import { AUDIENCE_LABELS, CHANNEL_LABELS, LEVEL_LABELS, SENSITIVITY_LABELS, TOOL
 import type { DomainAccess } from '../access';
 import { formatMoney as money } from '../../components/viewUtils';
 import { creditAnalysis } from '../creditDefaults';
-import { acceptedOutcomes, forecast, missingInputs, type BusinessOutcome, type FinancialCase } from '../finance';
+import { acceptedOutcomes, forecast, missingInputs, reviewAfter, type BusinessOutcome, type FinancialCase } from '../finance';
 import { currentConnectorDecision } from '../connectorPolicy';
 import { Glyph, type GlyphName } from '../Icons';
 import { current, financeSkipped } from '../workspaceStore';
@@ -15,7 +15,7 @@ import { QUADRANT_LABELS, quadrantFor, quadrantFromValue } from './quadrant';
 import { DEFAULT_CURRENCY, intakeValue } from './value';
 import { refreshFinanceWorkspace } from '../guidedData';
 import { saveProjectActual } from '../data';
-import { MonthlyActuals } from '../ValueWorkspace';
+import { PostGoLiveReview } from '../ValueWorkspace';
 import { MoneyValue, NotAvailable } from '../NotAvailable';
 import { CASH_TIP, CREDITS_TIP, FINANCE_OFF_TIP, HOURS_TIP, INVESTMENT_TIP, LICENSING_HELP, caseTip, intakeBenefitTip, paybackTip } from '../unavailableTips';
 
@@ -195,14 +195,15 @@ function ActualsPane({ record, access, lifecycle }: { record: UseCaseRecord; acc
     const retry = setTimeout(() => void refreshFinanceWorkspace(), 5000);
     return () => clearTimeout(retry);
   }, [stale, record.id]);
-  if (!item || !state.rates) return <div className="cw-pane"><p className="cw-muted">Monthly actuals are recorded by the Finance team once the case is live.</p></div>;
+  if (!item || !state.rates) return <div className="cw-pane"><p className="cw-muted">Finance records a post-go-live review once the case is live.</p></div>;
   const goLive = item.goLiveMonth ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(`${item.goLiveMonth}-01T00:00:00`)) : null;
+  const months = reviewAfter(state.rates);
   return <div className="cw-pane cw-actuals">
-    <p className="cw-hint">{lifecycle === LIVE ? goLive ? `Live since ${goLive}.` : 'Live; the go-live month is not recorded yet.' : 'In build. Monthly check-ins start once Solutioning marks the case Live.'} Record each completed month's measured hours, costs and evidence. Finance gets a monthly reminder while the case is Live.</p>
+    <p className="cw-hint">{lifecycle === LIVE ? `${goLive ? `Live since ${goLive}.` : 'Live; the go-live month is not recorded yet.'} Finance records one review of the real figures, ${months} months after go-live, and gets one reminder then. The figures for a typical month are compared with the forecast over a year.` : `In build. Record the actual project cost when it is known. The post-go-live review opens when Solutioning marks the case Live and is due ${months} months later.`}</p>
     {notice && <p className="cw-toast" role="status">{notice}</p>}
-    <ProjectActual key={`${item.id}-${item.actualInvestment ?? ''}-${item.actualInvestmentMonth ?? ''}`} item={item} access={access} currency={state.rates.currency} saved={async text => { await refreshFinanceWorkspace(); setNotice(text); }} />
-    {/* Remounts after each save so the next month starts from the stored row (never a duplicate). */}
-    <MonthlyActuals key={`${item.id}-${item.actuals.length}-${item.goLiveMonth ?? ''}`} item={item} access={access} rates={state.rates} saved={async () => { await refreshFinanceWorkspace(); setNotice('Monthly actuals saved in Dataverse.'); }} edited={value => { if (value) setNotice(''); }} />
+    {lifecycle === LIVE
+      ? <PostGoLiveReview key={`${item.id}-${item.review?.reviewedOn ?? ''}-${item.goLiveMonth ?? ''}`} item={item} access={access} rates={state.rates} saved={async text => { await refreshFinanceWorkspace(); setNotice(text); }} edited={value => { if (value) setNotice(''); }} />
+      : <ProjectActual key={`${item.id}-${item.actualInvestment ?? ''}-${item.actualInvestmentMonth ?? ''}`} item={item} access={access} currency={state.rates.currency} saved={async text => { await refreshFinanceWorkspace(); setNotice(text); }} />}
   </div>;
 }
 

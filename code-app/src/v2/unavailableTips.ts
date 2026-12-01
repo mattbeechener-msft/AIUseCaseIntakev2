@@ -1,9 +1,9 @@
 // Explains why a figure shows "Not available": the exact inputs still missing, and where to set them up.
-import { forecast, missingInputs, type FinancialCase, type OrganizationRates } from './finance.ts';
+import { forecast, missingInputs, type FinancialCase, type OrganizationRates, type RealizedCase } from './finance.ts';
 
 export const LICENSING_HELP = 'Set up the monthly licensing cost in Configuration › Finance defaults (agent and workflow defaults), or for one case in Finance › Running costs. Enter 0 if licensing is already covered.';
 const NEVER_ZERO = 'Unknown values are never treated as zero.';
-const ACTUALS_WHERE = 'Record them on the case page › Actuals tab (or Value & ROI › Update actuals).';
+const ACTUALS_WHERE = 'Finance records it on the case page › Actuals tab (or Value & ROI › Post-go-live reviews due).';
 const mentionsLicensing = (items: string[]) => items.some(item => /licensing/i.test(item));
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
@@ -50,7 +50,9 @@ export function portfolioCashRoiTip(items: FinancialCase[], rates: OrganizationR
   return portfolioTip(items, rates);
 }
 
-export interface ActualsGap { expected: number; missingMonths: string[]; investmentKnown: boolean }
+type RealizedGap = Pick<RealizedCase, 'figures' | 'investmentKnown' | 'complete' | 'source'>;
+type ReviewDue = { state: string; dueMonth: string | null };
+const monthLabel = (month: string | null) => month ? new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}-01T00:00:00Z`)) : '';
 
 /** The intake benefit is Platform's redeployable hours at the standard hourly cost, refreshed by the server. */
 export function intakeBenefitTip(hoursMonth: number | null): string {
@@ -64,31 +66,29 @@ export const CASH_TIP = 'Not entered yet: the direct cash benefit a month (Finan
 export const CREDITS_TIP = 'Not provided yet: Solutioning has not entered the monthly credit forecast (Solutioning › Tool & credit forecast).';
 export const HOURS_TIP = 'Not provided yet: Solutioning has not confirmed the usable team hours saved a month (Solutioning › Benefit baseline).';
 
-/** Realized figures need a validated check-in for every completed month since go-live plus the actual project cost. */
-export function actualsTip(value: ActualsGap, goLiveMonth: string | null): string {
+/** Realized figures come from Finance's post-go-live review (a typical month, annualized) plus the actual project cost. */
+export function actualsTip(value: RealizedGap, goLiveMonth: string | null, due?: ReviewDue): string {
   if (!goLiveMonth) return 'Not available yet: no go-live month is recorded. Solutioning records it when it marks the case Live.';
-  if (value.expected <= 0) return 'Not available yet: there is no completed month since go-live to measure. Choose a later reporting month.';
+  const when = due?.dueMonth ? due.state === 'upcoming' ? ` It is due in ${monthLabel(due.dueMonth)}.` : ` It was due in ${monthLabel(due.dueMonth)}.` : '';
   const needed = [
-    value.missingMonths.length ? `a validated monthly check-in for ${value.missingMonths.join(', ')}` : '',
-    value.investmentKnown ? '' : 'the actual project cost and the month it was incurred',
+    value.figures ? '' : 'the post-go-live review: a typical month\'s usable hours, cash benefit and running costs',
+    value.investmentKnown ? '' : 'the actual project cost',
   ].filter(Boolean);
-  return needed.length ? `Not available yet. Still needed: ${needed.join('; ')}. ${ACTUALS_WHERE} Missing months are never treated as zero.` : 'Not available: the realized cost is 0, so a return on it cannot be calculated.';
+  return needed.length ? `Not available yet. Still needed: ${needed.join('; ')}.${value.figures ? '' : when} ${ACTUALS_WHERE} ${NEVER_ZERO}` : 'Not available: the realized cost is 0, so a return on it cannot be calculated.';
 }
 
-export function realizedTip(rows: { item: FinancialCase; value: ActualsGap & { complete: boolean } }[], cutoff: string): string {
-  if (!rows.length) return `Not available yet: no live use cases in this view went live on or before ${cutoff}.`;
-  const open = rows.filter(row => !row.value.complete);
-  if (!open.length) return 'Not available: the realized cost is 0, so a return on it cannot be calculated.';
-  return `Not available yet: ${open.length} of ${plural(rows.length, 'live use case')} still need validated monthly check-ins or the actual project cost through ${cutoff}. ${ACTUALS_WHERE} Missing months are never treated as zero.`;
+export function realizedTip(summary: { live: number; measured: number }): string {
+  if (!summary.live) return 'Not available yet: there are no live use cases in this view.';
+  if (!summary.measured) return `Not available yet: none of the ${plural(summary.live, 'live use case')} has a post-go-live review and actual project cost yet. ${ACTUALS_WHERE} Cases still waiting are never treated as zero.`;
+  return 'Not available: the realized cost is 0, so a return on it cannot be calculated.';
 }
 
-/** Benefit realization compares validated check-ins with the Base forecast for the same months. */
-export function attainmentTip(rows: { item: FinancialCase; value: ActualsGap }[], cutoff: string): string {
-  if (!rows.length) return `Not yet assessable: no live use cases in this view went live on or before ${cutoff}.`;
-  const open = rows.filter(row => row.value.expected <= 0 || row.value.missingMonths.length);
-  if (open.length) return `Not yet assessable: ${open.length} of ${plural(rows.length, 'live use case')} still need a validated monthly check-in for every completed month through ${cutoff}. ${ACTUALS_WHERE}`;
-  return 'Not yet assessable: the live use cases in this view have no complete forecast benefit to compare with (usable hours from Solutioning and benefits from Finance).';
+/** Benefit realization compares the measured cases' realized annual benefit with their Base forecast. */
+export function attainmentTip(summary: { live: number; measured: number }): string {
+  if (!summary.live) return 'Not yet assessable: there are no live use cases in this view.';
+  if (!summary.measured) return `Not yet assessable: none of the ${plural(summary.live, 'live use case')} has a post-go-live review and actual project cost yet. ${ACTUALS_WHERE}`;
+  return 'Not yet assessable: the measured use cases have no complete forecast benefit to compare with (usable hours from Solutioning and benefits from Finance).';
 }
 
 export const CAPACITY_TIP = 'Not available yet: no business case in this view has both usable hours saved (Solutioning › Benefit baseline) and an employee cost per hour (Configuration › Finance defaults).';
-export const PROJECT_ACTUAL_TIP = 'Not reported yet: the actual project cost and the month it was incurred (case page › Actuals tab › One-time project cost, actual). Realized ROI waits for it.';
+export const PROJECT_ACTUAL_TIP = 'Not reported yet: the actual project cost (case page › Actuals tab). Realized ROI waits for it.';

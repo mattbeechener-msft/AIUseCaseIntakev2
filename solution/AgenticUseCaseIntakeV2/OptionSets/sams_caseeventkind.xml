@@ -63,5 +63,10 @@
         <label description="Scores updated" languagecode="1033" />
       </labels>
     </option>
+    <option value="726410011" IsHidden="0">
+      <labels>
+        <label description="Post-go-live review" languagecode="1033" />
+      </labels>
+    </option>
   </options>
 </optionset>

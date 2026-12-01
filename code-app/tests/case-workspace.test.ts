@@ -3,7 +3,7 @@ import test from 'node:test';
 import { canReopen, canWork, defaultFocus, defaultView, deliveryOpen, handoffMessage, handoffStages, ownsStage, preparing, stageStatus, STEP_TITLES, STEP_TODO, viewOptions } from '../src/v2/redesign/caseModel.ts';
 import { STEP_GROUPS } from '../src/v2/redesign/stepGroups.ts';
 import { describeSaveProblem, rejectedProblem, SaveBlocked } from '../src/v2/redesign/saveProblem.ts';
-import { activitySource, forecastActivity, hoursActivity, scoreActivity, timeline, type CaseActivity, type CaseNote } from '../src/v2/redesign/caseEvents.ts';
+import { activitySource, actualsReviewActivity, forecastActivity, hoursActivity, scoreActivity, timeline, type CaseActivity, type CaseNote } from '../src/v2/redesign/caseEvents.ts';
 import { revisedCreditDrivers } from '../src/v2/creditDefaults.ts';
 import { reviewTeamCandidates } from '../src/v2/productModel.ts';
 import { rejectedRequest, type AssessmentSnapshot } from '../src/v2/assessmentModel.ts';
@@ -180,6 +180,19 @@ test('reviewer changes become Activity entries only when the value changed', () 
   const forecast = forecastActivity(null, 30000, ' 200 invoices x 150 credits ');
   assert.deepEqual([forecast?.kind, forecast?.team, forecast?.title, forecast?.detail], ['forecast', 'platform', 'Solutioning revised the credit forecast to 30,000 credits / month', 'Was unknown credits / month. 200 invoices x 150 credits']);
   assert.equal(activitySource({ kind: 'forecast', title: forecast?.title ?? '' }), null, 'named for the reviewer who saved it, not the intake agent');
+});
+
+test('the post-go-live review is logged without money: once when recorded, then only what changed', () => {
+  const review = { hours: 70, cash: 650, licensing: 250, consumption: 150, other: 0, hourlyRate: 80, evidence: 'March report' };
+  const project = { amount: 15000, month: '2026-06' };
+  const first = actualsReviewActivity(null, review, project, project, 80);
+  assert.deepEqual([first?.kind, first?.team, first?.title], ['actuals', 'finance', 'Finance recorded the post-go-live review: 70 usable hours in a typical month']);
+  const saved = { ...review, reviewedOn: '2026-11-02T10:00:00Z' };
+  assert.equal(actualsReviewActivity(saved, { ...review }, project, project, 80), null, 'saving the same figures again adds no entry');
+  const update = actualsReviewActivity(saved, { ...review, hours: 75, cash: 700 }, project, { amount: 16000, month: '2026-06' }, 80);
+  assert.equal(update?.title, 'Finance updated the post-go-live review (usable hours, cash benefit, actual project cost)');
+  assert.equal(update?.detail, 'Usable hours: 70 → 75 / month. Forecast: 80 usable hours / month.');
+  assert.doesNotMatch(`${first?.title} ${first?.detail} ${update?.detail}`, /650|700|15,000|16,000/, 'Activity is shared with every team');
 });
 
 test('a save problem lists what to fix, or says plainly that nothing was saved', () => {

@@ -208,7 +208,7 @@
                           "item/sams_eventkey": "@outputs('Delivery_event_key')",
                           "item/sams_kind": 726410003,
                           "item/sams_title": "@if(equals(if(contains(createArray(726410005,726410006),triggerBody()?['sams_status']),triggerBody()?['sams_status'],body('Get_case')?['sams_status']),726410006),concat('Went live (',formatDateTime(outputs('Delivery_go_live'),'MMM yyyy'),')'),'Moved to In build')",
-                          "item/sams_detail": "@if(equals(if(contains(createArray(726410005,726410006),triggerBody()?['sams_status']),triggerBody()?['sams_status'],body('Get_case')?['sams_status']),726410006),'Monthly actuals are now due from Finance.','')",
+                          "item/sams_detail": "@if(equals(if(contains(createArray(726410005,726410006),triggerBody()?['sams_status']),triggerBody()?['sams_status'],body('Get_case')?['sams_status']),726410006),'Finance records the post-go-live review of the real figures after the first months live.','')",
                           "item/sams_team": 726410000,
                           "item/sams_occurredon": "@utcNow()",
                           "item/sams_sourceid": "@body('Get_case')?['sams_usecaseid']",

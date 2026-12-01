@@ -60,9 +60,10 @@ Studio v2** code app until it is approved, approved with conditions, or declined
    Security and Finance work in parallel once Solutioning has confirmed the plan. Solutioning then
    records the **final decision**, and can adjust the scores again at that point. The requester gets an
    email with the outcome and next steps.
-5. **Deliver and track value**: approved cases move to *In build* and *Live*. Finance records the go-live
-   month, actual project cost and monthly actuals, and the portfolio shows forecast against realized
-   value.
+5. **Deliver and track value**: approved cases move to *In build* and *Live*, and Solutioning records the
+   go-live month. Finance records the actual project cost and, a set number of months after go-live (3 by
+   default), one post-go-live review of a typical month's real figures. The portfolio shows forecast
+   against realized value.
 
 ```
 Submitted → In review → Approved / Approved with conditions → In build → Live
@@ -113,7 +114,7 @@ who gets notified.
 
 | Piece | Description |
 | --- | --- |
-| **Dataverse** | Use cases and target systems from v1, plus tables for domain reviews, the connector catalog, connector assessments, business outcomes, finance estimates and cost lines, monthly actuals, information requests, notifications, case activity and notes, and configuration |
+| **Dataverse** | Use cases and target systems from v1, plus tables for domain reviews, the connector catalog, connector assessments, business outcomes, finance estimates and cost lines, post-go-live actuals, information requests, notifications, case activity and notes, and configuration |
 | **Security model** | Five owner teams with roles and column security profiles (created for you by First-run Setup) and the *Agentic Use Case Submitter* role. See [docs/ROLES-AND-ACCESS.md](docs/ROLES-AND-ACCESS.md) |
 | **Copilot Studio agent** | *Agentic Use Case Intake* on the GitHub Copilot harness with Entra ID sign-in. Five skills (interview, assessment, save, look up, update my idea), a plain-language glossary as knowledge, and two tools: **Dataverse MCP Server** and Office 365 Users **Get my profile (V2)** |
 | **Code app** | *Agentic Use Case Studio v2* (React + TypeScript), **included in the solution**: My reviews, All use cases with Export to Excel, the case workspace, Insights (portfolio, Value & ROI, Security), the connector catalog with an Excel round trip, Configuration and First-run Setup |

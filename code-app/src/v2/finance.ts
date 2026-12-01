@@ -14,6 +14,22 @@ export interface OrganizationRates {
   conservativeReduction: number;
   ambitiousIncrease: number;
   reviewed: boolean;
+  /** Months after go-live when Finance's post-go-live review is due; blank means DEFAULT_REVIEW_MONTHS. */
+  reviewMonths?: number | null;
+}
+
+/** Finance's single post-go-live review: what a typical month looks like once the case is live. Realized value is these
+ * figures times 12, compared with the first-year forecast. */
+export interface ActualsReview {
+  hours: number | null;
+  cash: number | null;
+  licensing: number | null;
+  consumption: number | null;
+  other: number | null;
+  hourlyRate: number | null;
+  evidence: string;
+  /** When the review was recorded; null until Finance records it. */
+  reviewedOn: string | null;
 }
 
 export interface MonthlyActual {
@@ -110,7 +126,9 @@ export interface FinancialCase {
   goLiveMonth: string | null;
   currencyId: string | null;
   estimateId?: string | null;
+  /** Monthly check-ins recorded before the single post-go-live review replaced them; kept as history. */
   actuals: MonthlyActual[];
+  review?: ActualsReview | null;
   outcomes: BusinessOutcome[];
 }
 
@@ -253,6 +271,110 @@ export function validateActual(row: MonthlyActual, item: FinancialCase, rates: O
   if (row.currencyId !== rates.currencyId) throw new Error('Actuals must use the configured reporting currency.');
   if (row.validated && ![row.hours, row.cash, row.licensing, row.consumption, row.other, row.hourlyRate].every(isAmount)) throw new Error('Confirm every savings and cost amount before validating this period.');
   if (!row.evidence.trim()) throw new Error('Record the source or evidence for the observation.');
+}
+
+export const DEFAULT_REVIEW_MONTHS = 3;
+export const reviewAfter = (rates: Pick<OrganizationRates, 'reviewMonths'>) => rates.reviewMonths ?? DEFAULT_REVIEW_MONTHS;
+const MONTHLY_FIGURES = ['hours', 'cash', 'licensing', 'consumption', 'other', 'hourlyRate'] as const;
+
+/** The average of the validated monthly check-ins recorded before the single review, used to pre-fill it. Hours are
+ * valued at their hours-weighted rate so the capacity value matches the months it came from. */
+export function monthlyAverage(item: FinancialCase, rates: OrganizationRates): (ActualsReview & { months: number; from: string; to: string }) | null {
+  const rows = item.actuals.filter(row => row.validated && row.currencyId === rates.currencyId && (!item.goLiveMonth || row.month >= item.goLiveMonth)
+    && MONTHLY_FIGURES.every(key => isAmount(row[key]))).sort((a, b) => a.month.localeCompare(b.month));
+  if (!rows.length) return null;
+  const total = (pick: (row: MonthlyActual) => number) => rows.reduce((sum, row) => sum + pick(row), 0);
+  const mean = (key: typeof MONTHLY_FIGURES[number]) => Math.round(total(row => row[key] ?? 0) / rows.length * 100) / 100;
+  const hours = total(row => row.hours ?? 0);
+  return {
+    hours: Math.round(hours / rows.length * 10) / 10, cash: mean('cash'), licensing: mean('licensing'), consumption: mean('consumption'), other: mean('other'),
+    hourlyRate: hours > 0 ? Math.round(total(row => (row.hours ?? 0) * (row.hourlyRate ?? 0)) / hours * 100) / 100 : mean('hourlyRate'),
+    evidence: `Average of ${rows.length} validated monthly check-in${rows.length === 1 ? '' : 's'} (${rows[0].month} to ${rows[rows.length - 1].month}).`,
+    reviewedOn: null, months: rows.length, from: rows[0].month, to: rows[rows.length - 1].month,
+  };
+}
+
+/** The figures realized value uses: the recorded review, else the average of earlier validated monthly check-ins. */
+export function reviewBasis(item: FinancialCase, rates: OrganizationRates): { source: 'review' | 'monthly'; month: ActualsReview; months: number } | null {
+  if (item.review?.reviewedOn) return { source: 'review', month: item.review, months: 0 };
+  const average = monthlyAverage(item, rates);
+  return average ? { source: 'monthly', month: average, months: average.months } : null;
+}
+
+/** Realized first-year value: a typical month times 12 plus the actual project cost, on the same basis as the forecast. */
+export function realizedCase(item: FinancialCase, rates: OrganizationRates) {
+  const basis = reviewBasis(item, rates);
+  const currencyValid = !item.currencyId || item.currencyId === rates.currencyId;
+  const month = basis && currencyValid && MONTHLY_FIGURES.every(key => isAmount(basis.month[key])) ? basis.month : null;
+  const hours = month ? (month.hours ?? 0) * 12 : null;
+  const capacity = month ? (month.hours ?? 0) * (month.hourlyRate ?? 0) * 12 : null;
+  const cash = month ? (month.cash ?? 0) * 12 : null;
+  const operating = month ? ((month.licensing ?? 0) + (month.consumption ?? 0) + (month.other ?? 0)) * 12 : null;
+  const investmentKnown = isAmount(item.actualInvestment) && currencyValid;
+  const project = investmentKnown ? item.actualInvestment : null;
+  const benefit = capacity !== null && cash !== null ? capacity + cash : null;
+  const cost = project !== null && operating !== null ? project + operating : null;
+  const complete = benefit !== null && cost !== null;
+  const monthlyNet = benefit !== null && operating !== null ? (benefit - operating) / 12 : null;
+  const target = forecast(item, rates).benefit;
+  return {
+    source: basis?.source ?? null, months: basis?.months ?? 0, recorded: basis?.source === 'review', figures: month !== null,
+    hours, capacity, cash, operating, project, benefit, cost, investmentKnown, complete, target,
+    net: complete ? (benefit ?? 0) - (cost ?? 0) : null, roi: complete ? roi(benefit, cost) : null,
+    cashRoi: complete && (cash ?? 0) > 0 ? roi(cash, cost) : null,
+    payback: project !== null && monthlyNet !== null && monthlyNet > 0 ? project / monthlyNet : null,
+    attainment: benefit !== null && target !== null && target > 0 ? benefit / target : null,
+  };
+}
+export type RealizedCase = ReturnType<typeof realizedCase>;
+
+/** Realized value for the live use cases in view. Totals and ROI cover the measured cases (figures and actual project
+ * cost known), compared with their own Base forecast; cases still awaiting a review are counted, never treated as zero. */
+export function realizedSummary(items: FinancialCase[], rates: OrganizationRates) {
+  const rows = items.filter(item => item.status === 'Live').map(item => ({ item, value: realizedCase(item, rates) }));
+  const measured = rows.filter(row => row.value.complete);
+  const total = (pick: (value: RealizedCase) => number | null) => measured.length ? measured.reduce((sum, row) => sum + (pick(row.value) ?? 0), 0) : null;
+  const benefit = total(value => value.benefit); const cost = total(value => value.cost);
+  const cash = total(value => value.cash); const project = total(value => value.project); const operating = total(value => value.operating);
+  const targets = measured.map(row => row.value.target);
+  const target = measured.length && targets.every(value => value !== null) ? targets.reduce<number>((sum, value) => sum + (value ?? 0), 0) : null;
+  const monthlyNet = benefit !== null && operating !== null ? (benefit - operating) / 12 : null;
+  return {
+    rows, live: rows.length, measured: measured.length, recorded: rows.filter(row => row.value.recorded).length,
+    hours: measured.reduce((sum, row) => sum + (row.value.hours ?? 0), 0), capacity: total(value => value.capacity),
+    benefit, cost, cash, project, operating, target,
+    net: benefit !== null && cost !== null ? benefit - cost : null, roi: roi(benefit, cost),
+    cashRoi: cash !== null && cash > 0 ? roi(cash, cost) : null,
+    payback: project !== null && monthlyNet !== null && monthlyNet > 0 ? project / monthlyNet : null,
+    attainment: benefit !== null && target !== null && target > 0 ? benefit / target : null,
+  };
+}
+
+/** Whether the post-go-live review is recorded, due (from go-live + N months) or still to come. */
+export function reviewStatus(item: Pick<FinancialCase, 'goLiveMonth' | 'review'>, rates: Pick<OrganizationRates, 'reviewMonths'>, today = currentMonth()): { state: 'recorded' | 'due' | 'upcoming' | 'no-go-live'; dueMonth: string | null; overdue: boolean } {
+  const dueMonth = item.goLiveMonth ? monthString(monthIndex(item.goLiveMonth) + reviewAfter(rates)) : null;
+  if (item.review?.reviewedOn) return { state: 'recorded', dueMonth, overdue: false };
+  if (!dueMonth) return { state: 'no-go-live', dueMonth, overdue: false };
+  const due = monthIndex(today) >= monthIndex(dueMonth);
+  return { state: due ? 'due' : 'upcoming', dueMonth, overdue: due && monthIndex(today) > monthIndex(dueMonth) };
+}
+
+const REVIEW_LABELS: Record<typeof MONTHLY_FIGURES[number], string> = {
+  hours: 'usable hours saved in a typical month', cash: 'cash benefit in a typical month (0 if none)', licensing: 'licensing cost a month',
+  consumption: 'consumption cost a month (0 if none)', other: 'other running cost a month (0 if none)', hourlyRate: 'employee cost per hour',
+};
+/** Everything that stops the review from being recorded, listed together. */
+export function reviewInputProblems(review: ActualsReview, project: { amount: number | null; month: string | null }, item: Pick<FinancialCase, 'goLiveMonth'>): string[] {
+  const problems: string[] = [];
+  if (!item.goLiveMonth) problems.push('Record the review once the case is live: Solutioning records the go-live month when it marks the case Live.');
+  const missing = MONTHLY_FIGURES.filter(key => !isAmount(review[key]));
+  if (missing.length) problems.push(`Enter the ${missing.map(key => REVIEW_LABELS[key]).join(', ')}.`);
+  if (review.hours !== null && review.hours > 1000000) problems.push('Usable hours a month must be 1,000,000 or less.');
+  if (!isAmount(project.amount)) problems.push('Enter the actual one-time project cost (0 if there was none).');
+  else if (project.amount > 0 && !project.month) problems.push('Choose the month the project cost was incurred.');
+  if (project.month && monthIndex(project.month) > monthIndex(currentMonth())) problems.push('The project cost cannot be dated in a future month.');
+  if (!review.evidence.trim()) problems.push('Describe the evidence: where the figures come from.');
+  return problems;
 }
 
 export function years(item: FinancialCase, rates: OrganizationRates) {

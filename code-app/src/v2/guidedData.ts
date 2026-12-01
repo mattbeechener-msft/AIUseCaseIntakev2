@@ -3,8 +3,8 @@ import type { DomainAccess } from './access';
 import { BASE, decisionLocked, reviewStates, type AssessmentSnapshot } from './assessmentModel';
 import { connectorApprovals, connectorReviewRequired, guidedEditable, type CaseConnector, type ConnectorOutcome, type PolicyConnector } from './connectorPolicy';
 import { revisedCreditDrivers, type CreditOverride } from './creditDefaults';
-import { createRow, financialCases, GUID, loadFinance, readRows, saveBenefitDecisions, saveFinancialCase as saveEstimate, updateRow, type FinanceData } from './data';
-import { isAmount, type BusinessOutcome, type FinancialCase, type OrganizationRates } from './finance';
+import { createRow, financialCases, GUID, loadFinance, readRows, saveBenefitDecisions, saveFinancialCase as saveEstimate, saveReviewFields, updateRow, type FinanceData } from './data';
+import { isAmount, reviewInputProblems, usableHours, type ActualsReview, type BusinessOutcome, type FinancialCase, type OrganizationRates } from './finance';
 import { loadAssessment, loadAssessmentWorkspace, loadDomainReviews, loadProductConfiguration, loadWorkspaceReviews } from './productData';
 import type { SecurityReview } from './security';
 import { current, installWorkspace, updateWorkspace } from './workspaceStore';
@@ -12,7 +12,8 @@ import { endConnectorWork, startConnectorWork } from './connectorSync';
 import { newCatalogFields, updatedCatalogFields, type CatalogImport } from './catalogWorkbook';
 import { priorityFor, quadrantFor, quadrantValue, scoreChangeProblem } from './redesign/quadrant';
 import { recordCaseActivity } from './redesign/caseData';
-import { forecastActivity, hoursActivity, scoreActivity, type ActivityEntry } from './redesign/caseEvents';
+import { actualsReviewActivity, forecastActivity, hoursActivity, scoreActivity, type ActivityEntry } from './redesign/caseEvents';
+import { SaveBlocked } from './redesign/saveProblem';
 
 type Field = string | number | boolean | null | undefined;
 interface RawConnector extends Record<string, Field> { sams_connectorid: string; sams_name: string }
@@ -119,7 +120,7 @@ async function reloadFinance() {
   const next = await loadFinance();
   updateWorkspace(value => { value.rates = next.configuration; value.financial = financialCases(value.records, next, true); value.creditOverrides = overrides(next); });
 }
-/** Reloads financial estimates and monthly actuals into the shared workspace after a save outside Insights. */
+/** Reloads financial estimates and post-go-live actuals into the shared workspace after a save outside Insights. */
 export const refreshFinanceWorkspace = reloadFinance;
 
 export const DELIVERY = { approved: BASE + 4, inBuild: BASE + 5, live: BASE + 6 } as const;
@@ -303,11 +304,20 @@ export async function savePlatformScores(id: string, value: number | null, feasi
 export async function saveFinancialCase(item: FinancialCase, rates: OrganizationRates, original?: Pick<FinancialCase, 'hoursMonthly' | 'department'>, creditSource?: { override: CreditOverride | null }, benefitsBefore?: BusinessOutcome[]) {
   permission('financeEdit');
   const snapshot = await loadAssessment(item.id);
-  if (decisionLocked(snapshot)) throw new Error('Reopen the Solutioning review before editing a forecast after the final decision. Monthly actuals remain separate.');
+  if (decisionLocked(snapshot)) throw new Error('Reopen the Solutioning review before editing a forecast after the final decision. Post-go-live actuals remain separate.');
   const hoursBefore = current().financial.find(row => row.id === item.id)?.hoursOverride ?? null;
   if (benefitsBefore) await saveBenefitDecisions(benefitsBefore, item.outcomes);
   await saveEstimate(item, rates, original, creditSource); await reloadFinance();
   if (item.hoursOverride !== undefined) await logActivity(item.id, hoursActivity(hoursBefore, item.hoursOverride, item.hoursMonthly, item.hoursOverrideReason));
+}
+/** Records or updates Finance's single post-go-live review. Problems are listed together; Activity names what changed. */
+export async function saveActualsReview(item: FinancialCase, review: ActualsReview, project: { amount: number | null; month: string | null }, rates: OrganizationRates) {
+  permission('financeEdit');
+  const problems = reviewInputProblems(review, project, item);
+  if (problems.length) throw new SaveBlocked(problems);
+  const before = current().financial.find(row => row.id === item.id) ?? item;
+  await saveReviewFields(item, review, project, rates); await reloadFinance();
+  await logActivity(item.id, actualsReviewActivity(before.review, review, { amount: before.actualInvestment, month: before.actualInvestmentMonth }, { amount: project.amount, month: project.amount ? project.month : null }, usableHours(item)));
 }
 export async function saveSecurityControls(id: string, controls: string) {
   permission('securityEdit'); const snapshot = await loadAssessment(id);

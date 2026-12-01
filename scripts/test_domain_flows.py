@@ -133,7 +133,7 @@ class DomainFlowTests(unittest.TestCase):
         coordinator = payload("coordinate")["clientdata"]["properties"]["definition"]
         nodes = {name: action for name, action, _ in actions_in(coordinator["actions"])}
         finance = json.dumps(nodes["Financial_inputs"]["inputs"])
-        for field in ["sams_projectcostactual", "sams_projectcostactualmonth", "sams_golivemonth", "sams_roiactual"]:
+        for field in ["sams_projectcostactual", "sams_projectcostactualmonth", "sams_golivemonth", "sams_roiactual", "sams_actualhourspermonth", "sams_actualsreviewedon"]:
             self.assertNotIn(field, finance)
         self.assertIn("sams_projectcostforecast", finance)
         self.assertIn("sams_hourssavedpermonth", finance)
@@ -358,21 +358,30 @@ class NotificationRoutingContracts(unittest.TestCase):
         self.assertIn("equals(outputs('Notification_case')?['sams_status'],726410003)", text)
         self.assertIn("equals(body('Get_delivery')?['sams_event'],'final-decision')", text)
 
-    def test_actuals_reminders_ask_finance_monthly_once_per_case_and_month(self):
+    def test_actuals_reminder_asks_finance_once_for_the_post_go_live_review(self):
         definition = payload("actuals-remind")["clientdata"]["properties"]["definition"]
         trigger = next(iter(definition["triggers"].values()))
         self.assertEqual(trigger["recurrence"]["frequency"], "Month")
         tree = {name: action for name, action, _ in actions_in(definition["actions"])}
         self.assertIn("sams_status eq 726410006", tree["List_live_cases"]["inputs"]["parameters"]["$filter"])
-        self.assertIn("sams_validated eq true", tree["Find_reported_month"]["inputs"]["parameters"]["$filter"])
-        self.assertIn("|actuals-due|", tree["Actuals_reminder_key"]["inputs"])
+        self.assertNotIn("Find_reported_month", tree, "monthly check-ins are no longer requested")
+        self.assertEqual(tree["Review_months"]["inputs"], "@coalesce(first(body('List_finance_defaults')?['value'])?['sams_actualsreviewmonths'],3)")
+        self.assertEqual(tree["Find_live_estimate"]["inputs"]["parameters"]["$select"], "sams_golivemonth,sams_actualsreviewedon")
+        # One key per case, go-live month and recipient: no period in it, so the reminder is never repeated.
+        key = tree["Actuals_reminder_key"]["inputs"]
+        self.assertIn("|actuals-review|", key)
+        self.assertIn("take(string(coalesce(first(body('Find_live_estimate')?['value'])?['sams_golivemonth'],'')),7)", key)
         created = tree["Create_actuals_reminder"]["inputs"]["parameters"]
         self.assertEqual(created["item/sams_event"], "actuals-due")
         self.assertEqual(created["item/sams_domain"], 726410002)
-        # and()/or() evaluate every argument, so a Live case without a go-live month must not break the month comparison.
-        due = tree["Remind_when_actuals_due"]["expression"]["equals"][0]
-        self.assertNotIn("substring(", due)
-        self.assertIn("take(string(coalesce(", due)
+        self.assertIn("Post-go-live review due: ", created["item/sams_subject"])
+        due = tree["Remind_when_review_due"]["expression"]
+        text = json.dumps(due)
+        self.assertIn("empty(first(body('Find_live_estimate')?['value'])?['sams_actualsreviewedon'])", text)
+        self.assertIn("addToTime(", text)
+        self.assertIn("outputs('Review_months')", text)
+        # and() evaluates every argument, so a Live case without a go-live month must not break the date arithmetic.
+        self.assertIn("coalesce(first(body('Find_live_estimate')?['value'])?['sams_golivemonth'],'2999-12-01')", text)
 
 
 if __name__ == "__main__":

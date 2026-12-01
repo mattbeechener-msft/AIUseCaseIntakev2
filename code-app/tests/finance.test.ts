@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { forecast, portfolio, measured, realizedPortfolio, validateActual, years, lastClosedMonth, currentMonth, acceptedOutcomes, benefitFocus, benefitWrites, DEFAULT_EVIDENCE, DEFAULT_MEASURE, hoursAdjustmentProblem, usableHours, type BusinessOutcome, type FinancialCase, type OrganizationRates } from '../src/v2/finance.ts';
+import { forecast, portfolio, measured, realizedPortfolio, validateActual, years, lastClosedMonth, currentMonth, acceptedOutcomes, benefitFocus, benefitWrites, DEFAULT_EVIDENCE, DEFAULT_MEASURE, hoursAdjustmentProblem, monthlyAverage, realizedCase, realizedSummary, reviewInputProblems, reviewStatus, usableHours, type BusinessOutcome, type FinancialCase, type OrganizationRates } from '../src/v2/finance.ts';
 import { LICENSING_HELP, NO_CASH_TIP, PAYBACK_NOT_REACHED, actualsTip, caseTip, cashRoiTip, paybackTip, portfolioTip, realizedTip } from '../src/v2/unavailableTips.ts';
 import { baseCurrency, defaultCreditPrice } from '../src/v2/currencyDefaults.ts';
 
@@ -164,10 +164,63 @@ test('Portfolio and realized tips count the incomplete cases and the missing che
   assert.match(tip, /1 of 2 business cases in this view still has missing inputs/);
   assert.match(tip, /1 is missing the monthly licensing cost/);
   assert.match(portfolioTip([], rates()), /no business cases match/);
-  const gap = measured({ ...sample(), actuals: sample().actuals.slice(0, 1), actualInvestment: null }, rates(), '2026-09');
-  assert.match(actualsTip(gap, '2026-07'), /2026-08, 2026-09; the actual project cost/);
+  const gap = realizedCase({ ...sample(), actuals: [], actualInvestment: null }, rates());
+  assert.match(actualsTip(gap, '2026-07', { state: 'due', dueMonth: '2026-10' }), /Still needed: the post-go-live review: .+; the actual project cost\. It was due in October 2026\./);
   assert.match(actualsTip(gap, null), /no go-live month/);
-  assert.match(realizedTip([], '2026-09'), /no live use cases/);
+  assert.match(realizedTip({ live: 0, measured: 0 }), /no live use cases/);
+  assert.match(realizedTip({ live: 2, measured: 0 }), /none of the 2 live use cases/);
+});
+const review = { hours: 70, cash: 50, licensing: 250, consumption: 150, other: 0, hourlyRate: 80, evidence: 'March service desk report', reviewedOn: '2026-11-02T10:00:00Z' };
+test('The post-go-live review is a typical month times 12, on the same basis as the first-year forecast', () => {
+  const item = { ...sample(), actuals: [], review };
+  const value = realizedCase(item, rates());
+  assert.equal(value.source, 'review'); assert.equal(value.recorded, true);
+  assert.equal(value.hours, 840); assert.equal(value.capacity, 67200); assert.equal(value.cash, 600); assert.equal(value.benefit, 67800);
+  assert.equal(value.operating, 4800); assert.equal(value.project, 15000); assert.equal(value.cost, 19800); assert.equal(value.net, 48000);
+  close(value.roi, 48000 / 19800); close(value.attainment, 67800 / 73200);
+  const noCost = realizedCase({ ...item, actualInvestment: null }, rates());
+  assert.equal(noCost.benefit, 67800); assert.equal(noCost.complete, false); assert.equal(noCost.roi, null);
+  assert.equal(realizedCase({ ...item, review: { ...review, cash: 0 } }, rates()).cashRoi, null);
+});
+test('Until Finance records the review, the validated monthly check-ins pre-fill it as their average', () => {
+  const average = monthlyAverage(sample(), rates());
+  assert.deepEqual({ hours: average?.hours, consumption: average?.consumption, hourlyRate: average?.hourlyRate, months: average?.months }, { hours: 60, consumption: 180, hourlyRate: 75, months: 3 });
+  assert.match(average?.evidence ?? '', /3 validated monthly check-ins \(2026-07 to 2026-09\)/);
+  const value = realizedCase(sample(), rates());
+  assert.equal(value.source, 'monthly'); assert.equal(value.recorded, false); assert.equal(value.benefit, 55200);
+  const [first, second, third] = sample().actuals;
+  const mixed = { ...sample(), actuals: [{ ...first, hours: 10, hourlyRate: 50 }, { ...second, hours: 30, hourlyRate: 90 }, { ...third, validated: false }] };
+  assert.equal(monthlyAverage(mixed, rates())?.months, 2, 'unvalidated months are left out');
+  assert.equal(monthlyAverage(mixed, rates())?.hourlyRate, 80, 'hours keep the value of the months they came from');
+  assert.equal(monthlyAverage({ ...sample(), actuals: [] }, rates()), null);
+  assert.equal(realizedCase({ ...sample(), review }, rates()).source, 'review', 'a recorded review replaces the average');
+});
+test('The review is due a set number of months after go-live (3 by default) and only once', () => {
+  const waiting = { goLiveMonth: '2026-07', review: null };
+  assert.deepEqual(reviewStatus(waiting, rates(), '2026-09'), { state: 'upcoming', dueMonth: '2026-10', overdue: false });
+  assert.deepEqual(reviewStatus(waiting, rates(), '2026-10'), { state: 'due', dueMonth: '2026-10', overdue: false });
+  assert.equal(reviewStatus(waiting, rates(), '2026-12').overdue, true);
+  assert.equal(reviewStatus(waiting, { reviewMonths: 6 }, '2026-12').state, 'upcoming');
+  assert.equal(reviewStatus({ goLiveMonth: '2026-07', review }, rates(), '2027-06').state, 'recorded');
+  assert.equal(reviewStatus({ goLiveMonth: null, review: null }, rates()).state, 'no-go-live');
+});
+test('Portfolio realized value covers the measured live cases and counts the ones still waiting', () => {
+  const recorded = { ...sample(), id: 'a', actuals: [], review };
+  const waiting = { ...sample(), id: 'b', actuals: [], review: null };
+  const building = { ...sample(), id: 'c', status: 'In build' };
+  const summary = realizedSummary([recorded, waiting, building], rates());
+  assert.equal(summary.live, 2); assert.equal(summary.measured, 1); assert.equal(summary.recorded, 1);
+  assert.equal(summary.benefit, 67800); assert.equal(summary.target, 73200); close(summary.roi, 48000 / 19800);
+  assert.equal(realizedSummary([waiting], rates()).roi, null);
+});
+test('Recording the review lists every missing figure at once', () => {
+  const blank = { hours: null, cash: null, licensing: 250, consumption: null, other: 0, hourlyRate: 75, evidence: ' ', reviewedOn: null };
+  assert.deepEqual(reviewInputProblems(blank, { amount: 12000, month: null }, { goLiveMonth: '2026-07' }), [
+    'Enter the usable hours saved in a typical month, cash benefit in a typical month (0 if none), consumption cost a month (0 if none).',
+    'Choose the month the project cost was incurred.', 'Describe the evidence: where the figures come from.',
+  ]);
+  assert.deepEqual(reviewInputProblems(review, { amount: 0, month: null }, { goLiveMonth: '2026-07' }), []);
+  assert.match(reviewInputProblems(review, { amount: 0, month: null }, { goLiveMonth: null })[0], /once the case is live/);
 });
 test('Realized cash ROI is blank for a time-only case instead of -100%', () => {
   const timeOnly = { ...sample(), actuals: sample().actuals.map(row => ({ ...row, cash: 0 })) };

@@ -637,7 +637,7 @@ def dispatcher():
         for domain, number, mode_enabled, ready in [
             ("platform", B, "true", f"or(not(equals({current}?['sams_platformreviewstate'],{B+4})),and(contains(createArray('decision-ready','decision-reminder'),{row}?['sams_event']),not(empty({current}?['sams_assessmentcycle'])),not(equals({current}?['sams_decisionreviewstate'],{B+4})),empty({current}?['sams_decisionrecordedon'])),and(equals({row}?['sams_event'],'decision-update-ready'),not(empty({current}?['sams_decisionrecordedon'])),not(equals({current}?['sams_decisionreviewstate'],{B+4}))),and(equals({row}?['sams_event'],'info-answered'),empty({current}?['sams_decisionrecordedon'])))"),
             ("security", B + 1, f"equals({CONFIG}?['sams_securityenabled'],true)", f"and({platform_accepted},equals({current}?['sams_assessmentsecurityrequired'],true),or(not({member(current_security_status,TERMINAL_SECURITY)}),not(equals({current}?['sams_securitycheckliststate'],{B+4}))))"),
-            # Monthly actuals check-ins go to Finance only while the case is Live.
+            # The post-go-live review reminder goes to Finance only while the case is Live.
             ("finance", B + 2, f"equals({CONFIG}?['sams_financeenabled'],true)", f"or(and({platform_accepted},equals({current}?['sams_assessmentfinancerequired'],true),not({member(current_finance_state,TERMINAL_DOMAIN)})),and(equals({row}?['sams_event'],'actuals-due'),equals({current}?['sams_status'],{B+6})))"),
         ]
     ) + ")"
@@ -719,7 +719,8 @@ def dispatcher():
 
 REMINDER_DAYS = 3
 REMINDER_LIMIT = 3
-ACTUALS_TODO = "Open the case and choose Actuals. Record last month's measured hours, cashable benefit, costs and evidence, then tick that the period is validated."
+ACTUALS_TODO = "Open the case and choose Actuals. Record a typical month's usable hours saved, cash benefit and running costs, the actual project cost and the evidence. This is the only actuals update; you can change it later if the figures change."
+DEFAULT_REVIEW_MONTHS = 3
 
 
 def reminders():
@@ -792,7 +793,8 @@ def reminders():
 
 
 def actuals_reminders():
-    """Monthly: ask Finance for the last closed month's actuals on every Live use case that has no validated report yet.
+    """Monthly check: ask Finance once for the post-go-live review of each Live use case that reached go-live + N months
+    (Finance defaults, 3 when blank) without one. One reminder per case, go-live month and recipient, never repeated.
 
     Routing and test-mode safety match the Finance review alerts; the dispatcher only sends while the case is Live.
     """
@@ -802,17 +804,19 @@ def actuals_reminders():
     }, "runtimeConfiguration": {"concurrency": {"runs": 1}}}}
     case = "items('For_each_live_case')"
     recipient = "items('For_each_actuals_recipient')"
-    period = "outputs('Reporting_month')"
-    go_live = "first(body('Find_live_estimate')?['value'])?['sams_golivemonth']"
+    estimate = "first(body('Find_live_estimate')?['value'])"
+    go_live = f"{estimate}?['sams_golivemonth']"
+    # and() evaluates every argument, so a case without a go-live month uses a far-future date instead of failing.
+    go_live_date = f"concat(take(string(coalesce({go_live},'2999-12-01')),10),'T00:00:00Z')"
     nl = "decodeUriComponent('%0A')"
-    key = f"concat({case}?['sams_usecaseid'],'|actuals-due|',{period},'|',toLower(trim(coalesce({recipient},''))))"
+    key = f"concat({case}?['sams_usecaseid'],'|actuals-review|',take(string(coalesce({go_live},'')),7),'|',toLower(trim(coalesce({recipient},''))))"
     destination = f"if(equals({CONFIG}?['sams_testonly'],true),{B},coalesce({CONFIG}?['sams_financedestination'],{B}))"
     per_recipient = chain({
         "Actuals_reminder_key": compose("@" + key),
         "Existing_actuals_reminder": listed("sams_notificationdeliveries", ["sams_notificationdeliveryid"], "sams_eventkey eq '@{replace(outputs('Actuals_reminder_key'),'''','''''')}'"),
         "Queue_actuals_reminder_once": truth("equals(length(body('Existing_actuals_reminder')?['value']),0)", {
             "Create_actuals_reminder": create("sams_notificationdeliveries", {
-                "sams_name": f"@concat(coalesce({case}?['sams_usecasenumber'],'Use case'),' / actuals due')",
+                "sams_name": f"@concat(coalesce({case}?['sams_usecasenumber'],'Use case'),' / post-go-live review due')",
                 "sams_eventkey": "@outputs('Actuals_reminder_key')", "sams_cycle": f"@{case}?['sams_assessmentcycle']",
                 "sams_UseCaseId@odata.bind": f"@concat('/sams_usecases(',{case}?['sams_usecaseid'],')')",
                 "sams_event": "actuals-due", "sams_domain": B + 2, "sams_channel": B,
@@ -821,26 +825,27 @@ def actuals_reminders():
                 "sams_team": f"@if(equals(outputs('Actuals_destination'),{B+1}),{CONFIG}?['sams_financeteamsteam'],null)",
                 "sams_channelid": f"@if(equals(outputs('Actuals_destination'),{B+1}),{CONFIG}?['sams_financeteamschannel'],null)",
                 "sams_chat": f"@if(equals(outputs('Actuals_destination'),{B+2}),{CONFIG}?['sams_financeteamschat'],null)",
-                "sams_subject": f"@concat(if(equals({CONFIG}?['sams_testonly'],true),'Delivery preview - ',''),'Actuals due: ',coalesce({case}?['sams_usecasenumber'],''),' – ',outputs('Reporting_label'))",
+                "sams_subject": f"@concat(if(equals({CONFIG}?['sams_testonly'],true),'Delivery preview - ',''),'Post-go-live review due: ',coalesce({case}?['sams_usecasenumber'],''))",
                 "sams_message": (
-                    f"@concat('Monthly actuals due for ',outputs('Reporting_label'),{nl},coalesce({case}?['sams_usecasenumber'],''),' · ',coalesce({case}?['sams_name'],''),"
-                    f"{nl},{nl},{quoted(ACTUALS_TODO)})"
+                    f"@concat('Post-go-live review due for ',coalesce({case}?['sams_usecasenumber'],''),' · ',coalesce({case}?['sams_name'],''),"
+                    f"{nl},'Live since ',formatDateTime({go_live_date},'MMMM yyyy'),'.',{nl},{nl},{quoted(ACTUALS_TODO)})"
                 ),
                 "sams_deliverystate": B, "sams_istest": f"@equals({CONFIG}?['sams_testonly'],true)",
             }),
         }),
     })
     per_case = chain({
-        "Find_live_estimate": listed("sams_financeestimates", ["sams_golivemonth"], f"sams_authoritativecase eq '@{{{case}?['sams_usecaseid']}}'", top=1),
-        "Find_reported_month": listed("sams_roiactuals", ["sams_roiactualid"], f"_sams_usecaseid_value eq @{{{case}?['sams_usecaseid']}} and sams_period eq @{{{period}}} and sams_validated eq true", top=1),
-        "Remind_when_actuals_due": truth(f"and(empty(body('Find_reported_month')?['value']),or(empty({go_live}),lessOrEquals(take(string(coalesce({go_live},'')),10),{period})))", {
-            "For_each_actuals_recipient": loop("@outputs('Actuals_recipients')", per_recipient),
-        }),
+        "Find_live_estimate": listed("sams_financeestimates", ["sams_golivemonth", "sams_actualsreviewedon"], f"sams_authoritativecase eq '@{{{case}?['sams_usecaseid']}}'", top=1),
+        "Remind_when_review_due": truth(
+            f"and(not(empty({go_live})),empty({estimate}?['sams_actualsreviewedon']),"
+            f"lessOrEquals(formatDateTime(addToTime({go_live_date},outputs('Review_months'),'Month'),'yyyy-MM'),formatDateTime(utcNow(),'yyyy-MM')))", {
+                "For_each_actuals_recipient": loop("@outputs('Actuals_recipients')", per_recipient),
+            }),
     })
     result["actions"] = chain({
         **load_configuration(),
-        "Reporting_month": compose("@formatDateTime(addToTime(startOfMonth(utcNow()),-1,'Month'),'yyyy-MM-01')"),
-        "Reporting_label": compose("@formatDateTime(addToTime(startOfMonth(utcNow()),-1,'Month'),'MMMM yyyy')"),
+        "List_finance_defaults": listed("sams_roiconfigurations", ["sams_actualsreviewmonths"], "sams_code eq 'default'", top=1),
+        "Review_months": compose(f"@coalesce(first(body('List_finance_defaults')?['value'])?['sams_actualsreviewmonths'],{DEFAULT_REVIEW_MONTHS})"),
         "Actuals_destination": compose("@" + destination),
         "Actuals_recipients": compose(f"@if(equals({CONFIG}?['sams_testonly'],true),createArray({CONFIG}?['sams_testrecipient']),if(equals(outputs('Actuals_destination'),{B}),split(replace(coalesce({CONFIG}?['sams_financerecipients'],''),',',';'),';'),createArray(if(equals(outputs('Actuals_destination'),{B+1}),{CONFIG}?['sams_financeteamschannel'],{CONFIG}?['sams_financeteamschat']))))"),
         "Finance_alerts_enabled": truth(f"and(equals({CONFIG}?['sams_financeenabled'],true),equals({CONFIG}?['sams_financeteamsenabled'],true))", {

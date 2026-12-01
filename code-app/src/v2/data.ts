@@ -1,8 +1,8 @@
 import { getClient, type IOperationResult, type IOperationOptions } from '@microsoft/power-apps/data';
 import { dataSourcesInfo } from '../../.power/schemas/appschemas/dataSourcesInfo';
 import { Status, STATUS_LABELS, type UseCaseRecord } from '../domain';
-import type { BusinessOutcome, FinancialCase, MonthlyActual, OrganizationRates } from './finance';
-import { benefitWrites, currentMonth, hoursAdjustmentProblem, isAmount, monthIndex, validateActual } from './finance';
+import type { ActualsReview, BusinessOutcome, FinancialCase, MonthlyActual, OrganizationRates } from './finance';
+import { benefitWrites, currentMonth, hoursAdjustmentProblem, isAmount, monthIndex, reviewInputProblems, validateActual } from './finance';
 import type { CreditOverride } from './creditDefaults';
 
 const client = getClient(dataSourcesInfo);
@@ -73,6 +73,7 @@ interface ConfigurationRow {
   sams_conservativereduction?: number | null;
   sams_ambitiousincrease?: number | null;
   sams_financereviewed?: boolean;
+  sams_actualsreviewmonths?: number | null;
   _transactioncurrencyid_value: string;
 }
 interface ActualRow {
@@ -122,9 +123,18 @@ export interface FinanceEstimateRow extends Omit<FinanceRow, 'sams_usecaseid'> {
   sams_creditoverridereason?: string | null;
   sams_hoursoverride?: number | null;
   sams_hoursoverridereason?: string | null;
+  sams_actualhourspermonth?: number | null;
+  sams_actualcashpermonth?: number | null;
+  sams_actuallicensingpermonth?: number | null;
+  sams_actualconsumptionpermonth?: number | null;
+  sams_actualotherpermonth?: number | null;
+  sams_actualhourlycost?: number | null;
+  sams_actualsevidence?: string | null;
+  sams_actualsreviewedon?: string | null;
 }
 export const financeFields = ['sams_usecaseid', 'sams_portfoliocohort', 'sams_department'];
-const estimateFields = ['sams_financeestimateid', '_sams_usecaseid_value', 'sams_authoritativecase', 'sams_cashsavedpermonth', 'sams_hourlycostoverride', 'sams_monthlylicensingcost', 'sams_consumptioncostoverride', 'sams_consumptionreviewed', 'sams_projectcostforecast', 'sams_projectcostactual', 'sams_projectcostactualmonth', 'sams_othermonthlycost', 'sams_benefitfocus', 'sams_costtemplate', 'sams_golivemonth', '_transactioncurrencyid_value', 'sams_useplatformcredits', 'sams_creditsmonthlyoverride', 'sams_creditoverridereason', 'sams_hoursoverride', 'sams_hoursoverridereason'];
+const reviewFields = ['sams_actualhourspermonth', 'sams_actualcashpermonth', 'sams_actuallicensingpermonth', 'sams_actualconsumptionpermonth', 'sams_actualotherpermonth', 'sams_actualhourlycost', 'sams_actualsevidence', 'sams_actualsreviewedon'];
+const estimateFields = ['sams_financeestimateid', '_sams_usecaseid_value', 'sams_authoritativecase', 'sams_cashsavedpermonth', 'sams_hourlycostoverride', 'sams_monthlylicensingcost', 'sams_consumptioncostoverride', 'sams_consumptionreviewed', 'sams_projectcostforecast', 'sams_projectcostactual', 'sams_projectcostactualmonth', 'sams_othermonthlycost', 'sams_benefitfocus', 'sams_costtemplate', 'sams_golivemonth', '_transactioncurrencyid_value', 'sams_useplatformcredits', 'sams_creditsmonthlyoverride', 'sams_creditoverridereason', 'sams_hoursoverride', 'sams_hoursoverridereason', ...reviewFields];
 
 function amount(value: number | null | undefined): number | null {
   if (value === undefined || value === null) return null;
@@ -135,7 +145,7 @@ const month = (value: string | null | undefined) => value ? value.slice(0, 7) : 
 
 export async function loadFinance(): Promise<FinanceData> {
   const [configurations, extensions, estimates, actuals, outcomes, currencies] = await Promise.all([
-    readRows<ConfigurationRow>('sams_roiconfigurations', ['sams_roiconfigurationid', 'sams_reportingcurrency', 'sams_hourlycost', 'sams_agentlicensingcost', 'sams_workflowlicensingcost', 'sams_creditcostper1000', 'sams_workingweeks', 'sams_conservativereduction', 'sams_ambitiousincrease', 'sams_financereviewed', '_transactioncurrencyid_value'], { filter: "sams_code eq 'default'" }),
+    readRows<ConfigurationRow>('sams_roiconfigurations', ['sams_roiconfigurationid', 'sams_reportingcurrency', 'sams_hourlycost', 'sams_agentlicensingcost', 'sams_workflowlicensingcost', 'sams_creditcostper1000', 'sams_workingweeks', 'sams_conservativereduction', 'sams_ambitiousincrease', 'sams_financereviewed', 'sams_actualsreviewmonths', '_transactioncurrencyid_value'], { filter: "sams_code eq 'default'" }),
     readRows<FinanceRow>('sams_usecases', financeFields),
     readRows<FinanceEstimateRow>('sams_financeestimates', estimateFields),
     readRows<ActualRow>('sams_roiactuals', ['sams_roiactualid', '_sams_usecaseid_value', 'sams_period', 'sams_hourssaved', 'sams_cashsaved', 'sams_licensingcost', 'sams_consumptioncost', 'sams_othercost', 'sams_hourlycost', 'sams_validated', 'sams_evidence', '_transactioncurrencyid_value']),
@@ -156,6 +166,7 @@ export async function loadFinance(): Promise<FinanceData> {
       workflowLicensing: amount(config.sams_workflowlicensingcost), creditCostPer1000: amount(config.sams_creditcostper1000),
       workingWeeks: config.sams_workingweeks ?? 46, conservativeReduction: config.sams_conservativereduction ?? 25,
       ambitiousIncrease: config.sams_ambitiousincrease ?? 25, reviewed: config.sams_financereviewed === true,
+      reviewMonths: config.sams_actualsreviewmonths ?? null,
     } : null,
     extensions,
     estimates,
@@ -194,6 +205,11 @@ export function financialCases(records: UseCaseRecord[], data: FinanceData, incl
       currencyId: row._transactioncurrencyid_value ?? null,
       estimateId: estimate?.sams_financeestimateid ?? null,
       actuals: data.actuals.filter(actual => actual.useCaseId === record.id), outcomes: data.outcomes.filter(outcome => outcome.useCaseId === record.id),
+      review: estimate?.sams_actualsreviewedon ? {
+        hours: amount(estimate.sams_actualhourspermonth), cash: amount(estimate.sams_actualcashpermonth), licensing: amount(estimate.sams_actuallicensingpermonth),
+        consumption: amount(estimate.sams_actualconsumptionpermonth), other: amount(estimate.sams_actualotherpermonth), hourlyRate: amount(estimate.sams_actualhourlycost),
+        evidence: estimate.sams_actualsevidence ?? '', reviewedOn: estimate.sams_actualsreviewedon,
+      } : null,
     };
   });
 }
@@ -242,6 +258,24 @@ export async function saveProjectActual(item: FinancialCase, amount: number | nu
   await updateRow('sams_financeestimates', item.estimateId, { sams_projectcostactual: amount, sams_projectcostactualmonth: amount === null || !month ? null : `${month}-01` });
 }
 
+/** Writes Finance's post-go-live review (a typical month) and the actual project cost to the financial estimate. The
+ * forecast fields are not touched, so the reviewed business case stays as it was. Returns when it was recorded. */
+export async function saveReviewFields(item: FinancialCase, review: ActualsReview, project: { amount: number | null; month: string | null }, rates: OrganizationRates): Promise<string> {
+  if (!item.estimateId) throw new Error('The financial estimate has not been prepared by the workflow. Refresh after processing or ask the solutioning team to check enrollment.');
+  if (item.currencyId && item.currencyId !== rates.currencyId) throw new Error('This initiative uses another currency. A finance-approved migration is required; v2 does not silently relabel money.');
+  const problems = reviewInputProblems(review, project, item);
+  if (problems.length) throw new Error(problems.join(' '));
+  const reviewedOn = new Date().toISOString();
+  await updateRow('sams_financeestimates', item.estimateId, {
+    sams_actualhourspermonth: review.hours, sams_actualcashpermonth: review.cash, sams_actuallicensingpermonth: review.licensing,
+    sams_actualconsumptionpermonth: review.consumption, sams_actualotherpermonth: review.other, sams_actualhourlycost: review.hourlyRate,
+    sams_actualsevidence: review.evidence.trim().slice(0, 4000), sams_actualsreviewedon: reviewedOn,
+    sams_projectcostactual: project.amount, sams_projectcostactualmonth: project.amount && project.month ? `${project.month}-01` : null,
+    'transactioncurrencyid@odata.bind': `/transactioncurrencies(${rates.currencyId})`,
+  });
+  return reviewedOn;
+}
+
 export async function saveMonthlyActual(row: MonthlyActual, item: FinancialCase, rates: OrganizationRates): Promise<void> {
   validateActual(row, item, rates);
   const fields = {
@@ -277,11 +311,13 @@ export async function saveRates(rates: OrganizationRates, original: Organization
   if (original && (original.currency !== rates.currency || original.currencyId !== rates.currencyId)) throw new Error('Changing reporting currency requires a separate finance-approved migration.');
   for (const value of [rates.hourlyRate, rates.agentLicensing, rates.workflowLicensing, rates.creditCostPer1000]) if (value !== null && !isAmount(value)) throw new Error('Default amounts must be nonnegative or unknown.');
   if (rates.workingWeeks < 0 || rates.workingWeeks > 52 || rates.conservativeReduction < 0 || rates.conservativeReduction > 100 || rates.ambitiousIncrease < 0 || rates.ambitiousIncrease > 100) throw new Error('Working weeks must be 0-52 and time sensitivity 0-100%.');
+  if (rates.reviewMonths !== null && rates.reviewMonths !== undefined && (!Number.isInteger(rates.reviewMonths) || rates.reviewMonths < 1 || rates.reviewMonths > 24)) throw new Error('The post-go-live review is due 1 to 24 whole months after go-live.');
   const fields = {
     sams_name: 'Organization ROI defaults', sams_code: 'default', sams_reportingcurrency: rates.currency,
     sams_hourlycost: rates.hourlyRate, sams_agentlicensingcost: rates.agentLicensing, sams_workflowlicensingcost: rates.workflowLicensing,
     sams_creditcostper1000: rates.creditCostPer1000, sams_workingweeks: rates.workingWeeks,
     sams_conservativereduction: rates.conservativeReduction, sams_ambitiousincrease: rates.ambitiousIncrease, sams_financereviewed: rates.reviewed,
+    sams_actualsreviewmonths: rates.reviewMonths ?? null,
     'transactioncurrencyid@odata.bind': `/transactioncurrencies(${rates.currencyId})`,
   };
   if (rates.id) await updateRow('sams_roiconfigurations', rates.id, fields);

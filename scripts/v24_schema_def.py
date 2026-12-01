@@ -23,10 +23,10 @@ CHOICES = {
     "sams_caseeventkind": ("Case Activity Kind", options(
         "Submitted", "Credit forecast", "Stage completed", "Note", "Information requested",
         "Response received", "Finance override", "Connector decision", "Final decision", "Reminder sent",
-        "Scores updated",
+        "Scores updated", "Post-go-live review",
     )),
 }
-EVENT_KINDS = ["submitted", "forecast", "stage", "note", "request", "response", "override", "connector", "decision", "reminder", "scores"]
+EVENT_KINDS = ["submitted", "forecast", "stage", "note", "request", "response", "override", "connector", "decision", "reminder", "scores", "actuals"]
 
 EXISTING_COLUMNS = {
     "sams_usecase": [
@@ -51,6 +51,16 @@ EXISTING_COLUMNS = {
         # Finance's adjusted usable hours for the business case; blank uses Solutioning's estimate on the case.
         ("HoursOverride", "Finance Usable Hours per Month", "int", {"max": 1000000}),
         ("HoursOverrideReason", "Finance Hours Change Reason", "memo", {"max": 2000}),
+        # Finance's single post-go-live review: a typical month's figures, annualized against the forecast. Recorded once
+        # (and updated if the figures change); the monthly sams_roiactual rows recorded before it are kept as history.
+        ("ActualHoursPerMonth", "Post-go-live Usable Hours per Month", "decimal", {"max": 1000000, "precision": 1}),
+        ("ActualCashPerMonth", "Post-go-live Cash Benefit per Month", "money", {}),
+        ("ActualLicensingPerMonth", "Post-go-live Licensing Cost per Month", "money", {}),
+        ("ActualConsumptionPerMonth", "Post-go-live Consumption Cost per Month", "money", {}),
+        ("ActualOtherPerMonth", "Post-go-live Other Running Cost per Month", "money", {}),
+        ("ActualHourlyCost", "Post-go-live Employee Cost per Hour", "money", {}),
+        ("ActualsEvidence", "Post-go-live Review Evidence", "memo", {"max": 4000}),
+        ("ActualsReviewedOn", "Post-go-live Review Recorded On", "datetime", {}),
     ],
     "sams_connectorassessment": [
         ("CaseDecisionNotes", "Connector Decision Notes", "memo", {"max": 4000}),

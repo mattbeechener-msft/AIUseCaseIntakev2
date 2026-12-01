@@ -67,7 +67,7 @@ off in **Configuration** when you're ready for requesters to receive decisions.
 | Delivery Status Changes | A case moves to In build or Live | Validates the change and records it |
 | Requester Updates | The agent files a change for a submitter | Checks the change and applies the fields a submitter may change |
 | Platform Input Changes, Target System Changes, Financial Proposal Changes, Finance Default Changes | Case details, target systems, a financial proposal or the finance defaults change | Update the forecast and reopen the reviews the change affects |
-| Review Reminders, Actuals Reminders | On a schedule | Remind teams about waiting reviews, and Finance about missing monthly actuals |
+| Review Reminders, Actuals Reminders | On a schedule | Remind teams about waiting reviews, and Finance once when a case's post-go-live review is due |
 | Notification Dispatcher | A notification is queued | Sends emails and Teams alerts, honouring test mode |
 | First-run Setup | Organization settings are created | Creates the owner teams and the default data |
 | Assessment Coordinator, Validate Domain Review, New Assessment Enrollment, Security Review v2 flows | Reviews started under the earlier process | Kept so that upgraded environments can finish those reviews. *New Assessment Enrollment* is off |
@@ -86,6 +86,11 @@ it would change:
 python .\scripts\migrate_v24.py --environment https://<env>.crm.dynamics.com --tenant <tenant-id> `
   --expected-org-id <organization-id> --report .\evidence\migrate.json --steps summary
 ```
+
+Monthly actuals recorded before 2.5.0 are kept as history. Finance now records one post-go-live review per
+case instead (Configuration › Finance defaults sets how many months after go-live it's due). Until that
+review is recorded, realized value uses the average of the case's validated months, and the review form
+starts from that average.
 
 To apply changes you've made to the source instead:
 

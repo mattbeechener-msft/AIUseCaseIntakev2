@@ -1003,15 +1003,15 @@ def coordinator():
 
 
 def delivery():
-    """In build / Live belong to delivery after an approval. Live records the go-live month on the financial estimate, where
-    monthly actuals are measured from. A status change without an approved final decision (for example from a back-end
-    form) is reverted and explained."""
+    """In build / Live belong to delivery after an approval. Live records the go-live month on the financial estimate, which
+    sets when Finance's post-go-live review is due. A status change without an approved final decision (for example from
+    a back-end form) is reverted and explained."""
     result = base("sams_usecase", 3, "sams_status,sams_golivemonth")
     status = f"{CASE}?['sams_status']"
     approved = f"and(not(empty({CASE}?['sams_decisionrecordedon'])),{D.member(CASE + '?[' + chr(39) + 'sams_finaldecision' + chr(39) + ']', [B, B + 1])})"
     estimate = "first(body('Find_delivery_estimate')?['value'])"
     # The month already on the estimate wins over "this month": a later run for an unchanged Live case (the coordinator
-    # rewrites the status) must not move the go-live month, and with it the months actuals are due from.
+    # rewrites the status) must not move the go-live month, and with it when the post-go-live review is due.
     recorded = f"coalesce({CASE}?['sams_golivemonth'],{estimate}?['sams_golivemonth'])"
     month = f"if(empty({recorded}),formatDateTime(startOfMonth(utcNow()),'yyyy-MM-dd'),substring(string({recorded}),0,10))"
     # Activity records the status this run was triggered for, so a quick In build -> Live keeps both entries.
@@ -1032,7 +1032,7 @@ def delivery():
             "Write_delivery_event": D.create("sams_caseevents", {
                 "sams_name": f"@concat(coalesce({CASE}?['sams_usecasenumber'],'Use case'),' / delivery')",
                 "sams_eventkey": "@outputs('Delivery_event_key')", "sams_kind": B + 3, "sams_title": "@" + label,
-                "sams_detail": f"@if(equals({event_status},{B+6}),'Monthly actuals are now due from Finance.','')", "sams_team": B,
+                "sams_detail": f"@if(equals({event_status},{B+6}),'Finance records the post-go-live review of the real figures after the first months live.','')", "sams_team": B,
                 "sams_occurredon": "@utcNow()", "sams_sourceid": f"@{CASE}?['sams_usecaseid']",
                 "sams_UseCaseId@odata.bind": f"@concat('/sams_usecases(',{CASE}?['sams_usecaseid'],')')",
             }),

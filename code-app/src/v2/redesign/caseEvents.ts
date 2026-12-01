@@ -1,16 +1,17 @@
 // Activity timeline kinds; option values match the sams_caseeventkind choice (scripts/v24_schema_def.py).
 const BASE = 726410000;
-export const CASE_EVENT_KINDS = ['submitted', 'forecast', 'stage', 'note', 'request', 'response', 'override', 'connector', 'decision', 'reminder', 'scores'] as const;
+export const CASE_EVENT_KINDS = ['submitted', 'forecast', 'stage', 'note', 'request', 'response', 'override', 'connector', 'decision', 'reminder', 'scores', 'actuals'] as const;
 export type CaseEventKind = (typeof CASE_EVENT_KINDS)[number];
 
 export const CASE_EVENT_LABELS: Record<CaseEventKind, string> = {
   submitted: 'Submitted', forecast: 'Credit forecast', stage: 'Stage completed', note: 'Note', request: 'Information requested',
   response: 'Response received', override: 'Finance override', connector: 'Connector decision', decision: 'Final decision', reminder: 'Reminder sent', scores: 'Scores updated',
+  actuals: 'Post-go-live review',
 };
 
 export const CASE_EVENT_ICONS: Record<CaseEventKind, string> = {
   submitted: 'send', forecast: 'cash', stage: 'check', note: 'outcome', request: 'mail',
-  response: 'mail', override: 'value', connector: 'connector', decision: 'flag', reminder: 'clock', scores: 'matrix',
+  response: 'mail', override: 'value', connector: 'connector', decision: 'flag', reminder: 'clock', scores: 'matrix', actuals: 'check',
 };
 
 export const caseEventValue = (kind: CaseEventKind) => BASE + CASE_EVENT_KINDS.indexOf(kind);
@@ -72,4 +73,26 @@ export function scoreActivity(before: Scores, after: Scores, reason: string, sta
 export function forecastActivity(before: number | null, after: number | null, rationale: string): ActivityEntry | null {
   if (before === after) return null;
   return { kind: 'forecast', team: 'platform', title: `Solutioning revised the credit forecast to ${amount(after)} credits / month`, detail: detail(`Was ${amount(before)} credits / month.`, rationale) };
+}
+
+type ReviewFigures = { hours: number | null; cash: number | null; licensing: number | null; consumption: number | null; other: number | null; hourlyRate: number | null; evidence: string; reviewedOn?: string | null };
+type ProjectCost = { amount: number | null; month: string | null };
+/** Finance's post-go-live review. Activity is shared with every team, so it names what changed but never the money. */
+export function actualsReviewActivity(before: ReviewFigures | null | undefined, after: ReviewFigures, projectBefore: ProjectCost, projectAfter: ProjectCost, forecastHours: number | null): ActivityEntry | null {
+  const first = !before?.reviewedOn;
+  const changed = [
+    before?.hours !== after.hours && 'usable hours',
+    before?.cash !== after.cash && 'cash benefit',
+    (before?.licensing !== after.licensing || before?.consumption !== after.consumption || before?.other !== after.other) && 'running costs',
+    before?.hourlyRate !== after.hourlyRate && 'employee cost per hour',
+    (projectBefore.amount !== projectAfter.amount || (projectBefore.month ?? null) !== (projectAfter.month ?? null)) && 'actual project cost',
+    (before?.evidence ?? '').trim() !== after.evidence.trim() && 'evidence',
+  ].filter((value): value is string => Boolean(value));
+  if (!first && !changed.length) return null;
+  const forecast = `Forecast: ${amount(forecastHours)} usable hours / month.`;
+  if (first) return { kind: 'actuals', team: 'finance', title: `Finance recorded the post-go-live review: ${amount(after.hours)} usable hours in a typical month`, detail: detail(forecast, 'Realized value now uses these figures, annualized.') };
+  return {
+    kind: 'actuals', team: 'finance', title: `Finance updated the post-go-live review (${changed.join(', ')})`,
+    detail: detail(before?.hours !== after.hours ? `Usable hours: ${amount(before?.hours)} → ${amount(after.hours)} / month.` : null, forecast),
+  };
 }

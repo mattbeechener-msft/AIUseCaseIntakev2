@@ -98,20 +98,34 @@
             ]
           }
         },
-        "Reporting_month": {
-          "type": "Compose",
-          "inputs": "@formatDateTime(addToTime(startOfMonth(utcNow()),-1,'Month'),'yyyy-MM-01')",
+        "List_finance_defaults": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "sams_roiconfigurations",
+              "$select": "sams_actualsreviewmonths",
+              "$filter": "sams_code eq 'default'",
+              "$top": 1
+            },
+            "authentication": "@parameters('$authentication')"
+          },
           "runAfter": {
             "Configuration": [
               "Succeeded"
             ]
           }
         },
-        "Reporting_label": {
+        "Review_months": {
           "type": "Compose",
-          "inputs": "@formatDateTime(addToTime(startOfMonth(utcNow()),-1,'Month'),'MMMM yyyy')",
+          "inputs": "@coalesce(first(body('List_finance_defaults')?['value'])?['sams_actualsreviewmonths'],3)",
           "runAfter": {
-            "Reporting_month": [
+            "List_finance_defaults": [
               "Succeeded"
             ]
           }
@@ -120,7 +134,7 @@
           "type": "Compose",
           "inputs": "@if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_financedestination'],726410000))",
           "runAfter": {
-            "Reporting_label": [
+            "Review_months": [
               "Succeeded"
             ]
           }
@@ -178,7 +192,7 @@
                     },
                     "parameters": {
                       "entityName": "sams_financeestimates",
-                      "$select": "sams_golivemonth",
+                      "$select": "sams_golivemonth,sams_actualsreviewedon",
                       "$filter": "sams_authoritativecase eq '@{items('For_each_live_case')?['sams_usecaseid']}'",
                       "$top": 1
                     },
@@ -186,34 +200,11 @@
                   },
                   "runAfter": {}
                 },
-                "Find_reported_month": {
-                  "type": "OpenApiConnection",
-                  "inputs": {
-                    "host": {
-                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
-                      "connectionName": "shared_commondataserviceforapps",
-                      "connectionReferenceName": "shared_commondataserviceforapps",
-                      "operationId": "ListRecords"
-                    },
-                    "parameters": {
-                      "entityName": "sams_roiactuals",
-                      "$select": "sams_roiactualid",
-                      "$filter": "_sams_usecaseid_value eq @{items('For_each_live_case')?['sams_usecaseid']} and sams_period eq @{outputs('Reporting_month')} and sams_validated eq true",
-                      "$top": 1
-                    },
-                    "authentication": "@parameters('$authentication')"
-                  },
-                  "runAfter": {
-                    "Find_live_estimate": [
-                      "Succeeded"
-                    ]
-                  }
-                },
-                "Remind_when_actuals_due": {
+                "Remind_when_review_due": {
                   "type": "If",
                   "expression": {
                     "equals": [
-                      "@and(empty(body('Find_reported_month')?['value']),or(empty(first(body('Find_live_estimate')?['value'])?['sams_golivemonth']),lessOrEquals(take(string(coalesce(first(body('Find_live_estimate')?['value'])?['sams_golivemonth'],'')),10),outputs('Reporting_month'))))",
+                      "@and(not(empty(first(body('Find_live_estimate')?['value'])?['sams_golivemonth'])),empty(first(body('Find_live_estimate')?['value'])?['sams_actualsreviewedon']),lessOrEquals(formatDateTime(addToTime(concat(take(string(coalesce(first(body('Find_live_estimate')?['value'])?['sams_golivemonth'],'2999-12-01')),10),'T00:00:00Z'),outputs('Review_months'),'Month'),'yyyy-MM'),formatDateTime(utcNow(),'yyyy-MM')))",
                       true
                     ]
                   },
@@ -224,7 +215,7 @@
                       "actions": {
                         "Actuals_reminder_key": {
                           "type": "Compose",
-                          "inputs": "@concat(items('For_each_live_case')?['sams_usecaseid'],'|actuals-due|',outputs('Reporting_month'),'|',toLower(trim(coalesce(items('For_each_actuals_recipient'),''))))",
+                          "inputs": "@concat(items('For_each_live_case')?['sams_usecaseid'],'|actuals-review|',take(string(coalesce(first(body('Find_live_estimate')?['value'])?['sams_golivemonth'],'')),7),'|',toLower(trim(coalesce(items('For_each_actuals_recipient'),''))))",
                           "runAfter": {}
                         },
                         "Existing_actuals_reminder": {
@@ -269,7 +260,7 @@
                                 },
                                 "parameters": {
                                   "entityName": "sams_notificationdeliveries",
-                                  "item/sams_name": "@concat(coalesce(items('For_each_live_case')?['sams_usecasenumber'],'Use case'),' / actuals due')",
+                                  "item/sams_name": "@concat(coalesce(items('For_each_live_case')?['sams_usecasenumber'],'Use case'),' / post-go-live review due')",
                                   "item/sams_eventkey": "@outputs('Actuals_reminder_key')",
                                   "item/sams_cycle": "@items('For_each_live_case')?['sams_assessmentcycle']",
                                   "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',items('For_each_live_case')?['sams_usecaseid'],')')",
@@ -281,8 +272,8 @@
                                   "item/sams_team": "@if(equals(outputs('Actuals_destination'),726410001),outputs('Configuration')?['sams_financeteamsteam'],null)",
                                   "item/sams_channelid": "@if(equals(outputs('Actuals_destination'),726410001),outputs('Configuration')?['sams_financeteamschannel'],null)",
                                   "item/sams_chat": "@if(equals(outputs('Actuals_destination'),726410002),outputs('Configuration')?['sams_financeteamschat'],null)",
-                                  "item/sams_subject": "@concat(if(equals(outputs('Configuration')?['sams_testonly'],true),'Delivery preview - ',''),'Actuals due: ',coalesce(items('For_each_live_case')?['sams_usecasenumber'],''),' – ',outputs('Reporting_label'))",
-                                  "item/sams_message": "@concat('Monthly actuals due for ',outputs('Reporting_label'),decodeUriComponent('%0A'),coalesce(items('For_each_live_case')?['sams_usecasenumber'],''),' · ',coalesce(items('For_each_live_case')?['sams_name'],''),decodeUriComponent('%0A'),decodeUriComponent('%0A'),'Open the case and choose Actuals. Record last month''s measured hours, cashable benefit, costs and evidence, then tick that the period is validated.')",
+                                  "item/sams_subject": "@concat(if(equals(outputs('Configuration')?['sams_testonly'],true),'Delivery preview - ',''),'Post-go-live review due: ',coalesce(items('For_each_live_case')?['sams_usecasenumber'],''))",
+                                  "item/sams_message": "@concat('Post-go-live review due for ',coalesce(items('For_each_live_case')?['sams_usecasenumber'],''),' · ',coalesce(items('For_each_live_case')?['sams_name'],''),decodeUriComponent('%0A'),'Live since ',formatDateTime(concat(take(string(coalesce(first(body('Find_live_estimate')?['value'])?['sams_golivemonth'],'2999-12-01')),10),'T00:00:00Z'),'MMMM yyyy'),'.',decodeUriComponent('%0A'),decodeUriComponent('%0A'),'Open the case and choose Actuals. Record a typical month''s usable hours saved, cash benefit and running costs, the actual project cost and the evidence. This is the only actuals update; you can change it later if the figures change.')",
                                   "item/sams_deliverystate": 726410000,
                                   "item/sams_istest": "@equals(outputs('Configuration')?['sams_testonly'],true)"
                                 },
@@ -316,7 +307,7 @@
                     "actions": {}
                   },
                   "runAfter": {
-                    "Find_reported_month": [
+                    "Find_live_estimate": [
                       "Succeeded"
                     ]
                   }
