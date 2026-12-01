@@ -2126,7 +2126,8 @@
                       "item/sams_assessmentstate": "@outputs('Overall_state')",
                       "item/sams_assessmentinputsnapshot": "@string(outputs('Current_input_snapshot'))",
                       "item/sams_assessmentcompletedon": "@if(equals(outputs('Overall_state'),726410004),outputs('Decision_review')?['sams_reviewedon'],null)",
-                      "item/sams_assessmenterror": null
+                      "item/sams_assessmenterror": null,
+                      "item/sams_forecasthourspermonth": "@body('Get_case')?['sams_hourssavedpermonth']"
                     },
                     "authentication": "@parameters('$authentication')"
                   },

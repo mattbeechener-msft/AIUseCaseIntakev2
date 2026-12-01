@@ -2,7 +2,7 @@ import { getClient, type IOperationResult, type IOperationOptions } from '@micro
 import { dataSourcesInfo } from '../../.power/schemas/appschemas/dataSourcesInfo';
 import { Status, STATUS_LABELS, type UseCaseRecord } from '../domain';
 import type { BusinessOutcome, FinancialCase, MonthlyActual, OrganizationRates } from './finance';
-import { benefitWrites, currentMonth, isAmount, monthIndex, validateActual } from './finance';
+import { benefitWrites, currentMonth, hoursAdjustmentProblem, isAmount, monthIndex, validateActual } from './finance';
 import type { CreditOverride } from './creditDefaults';
 
 const client = getClient(dataSourcesInfo);
@@ -120,9 +120,11 @@ export interface FinanceEstimateRow extends Omit<FinanceRow, 'sams_usecaseid'> {
   sams_useplatformcredits?: boolean;
   sams_creditsmonthlyoverride?: number | null;
   sams_creditoverridereason?: string | null;
+  sams_hoursoverride?: number | null;
+  sams_hoursoverridereason?: string | null;
 }
 export const financeFields = ['sams_usecaseid', 'sams_portfoliocohort', 'sams_department'];
-const estimateFields = ['sams_financeestimateid', '_sams_usecaseid_value', 'sams_authoritativecase', 'sams_cashsavedpermonth', 'sams_hourlycostoverride', 'sams_monthlylicensingcost', 'sams_consumptioncostoverride', 'sams_consumptionreviewed', 'sams_projectcostforecast', 'sams_projectcostactual', 'sams_projectcostactualmonth', 'sams_othermonthlycost', 'sams_benefitfocus', 'sams_costtemplate', 'sams_golivemonth', '_transactioncurrencyid_value', 'sams_useplatformcredits', 'sams_creditsmonthlyoverride', 'sams_creditoverridereason'];
+const estimateFields = ['sams_financeestimateid', '_sams_usecaseid_value', 'sams_authoritativecase', 'sams_cashsavedpermonth', 'sams_hourlycostoverride', 'sams_monthlylicensingcost', 'sams_consumptioncostoverride', 'sams_consumptionreviewed', 'sams_projectcostforecast', 'sams_projectcostactual', 'sams_projectcostactualmonth', 'sams_othermonthlycost', 'sams_benefitfocus', 'sams_costtemplate', 'sams_golivemonth', '_transactioncurrencyid_value', 'sams_useplatformcredits', 'sams_creditsmonthlyoverride', 'sams_creditoverridereason', 'sams_hoursoverride', 'sams_hoursoverridereason'];
 
 function amount(value: number | null | undefined): number | null {
   if (value === undefined || value === null) return null;
@@ -183,6 +185,7 @@ export function financialCases(records: UseCaseRecord[], data: FinanceData, incl
       focus: row.sams_benefitfocus === V + 1 ? 'outcomes' : row.sams_benefitfocus === V + 2 ? 'mixed' : 'efficiency',
       focusConfirmed: row.sams_benefitfocus !== undefined && row.sams_benefitfocus !== null,
       hoursMonthly: record.hoursSavedPerMonth, cashMonthly: amount(row.sams_cashsavedpermonth),
+      hoursOverride: estimate?.sams_hoursoverride ?? null, hoursOverrideReason: estimate?.sams_hoursoverridereason ?? '',
       hourlyOverride: amount(row.sams_hourlycostoverride), licensingOverride: amount(row.sams_monthlylicensingcost),
       creditsMonthly: estimate?.sams_useplatformcredits === false ? amount(estimate.sams_creditsmonthlyoverride) : record.estimatedMonthlyCredits, consumptionOverride: amount(row.sams_consumptioncostoverride),
       consumptionReviewed: row.sams_consumptionreviewed === true, investment: amount(row.sams_projectcostforecast),
@@ -204,6 +207,8 @@ export async function saveFinancialCase(item: FinancialCase, rates: Organization
   if (item.actualInvestmentMonth && monthIndex(item.actualInvestmentMonth) > monthIndex(currentMonth())) throw new Error('Recorded actual project cost cannot be dated in a future month.');
   if (item.actualInvestment === null && item.actualInvestmentMonth) throw new Error('Enter actual project cost or clear its incurred month.');
   if (item.currencyId && item.currencyId !== rates.currencyId) throw new Error('This initiative uses another currency. A finance-approved migration is required; v2 does not silently relabel money.');
+  const hoursProblem = hoursAdjustmentProblem(item.hoursOverride, item.hoursOverrideReason);
+  if (hoursProblem) throw new Error(hoursProblem);
   if (originalPlatformInputs) {
     const changes: { sams_department?: string | null; sams_hourssavedpermonth?: number | null } = {};
     if (item.department !== originalPlatformInputs.department) changes.sams_department = item.department.trim() === 'Not assigned' ? null : item.department.trim();
@@ -221,6 +226,7 @@ export async function saveFinancialCase(item: FinancialCase, rates: Organization
     sams_benefitfocus: item.focus === 'efficiency' ? V : item.focus === 'outcomes' ? V + 1 : V + 2,
     sams_costtemplate: item.template === 'workflow' ? V + 1 : V,
     ...(creditSource ? { sams_useplatformcredits: creditSource.override === null, sams_creditsmonthlyoverride: creditSource.override?.credits ?? null, sams_creditoverridereason: creditSource.override?.reason.trim() ?? null } : {}),
+    ...(item.hoursOverride !== undefined ? { sams_hoursoverride: item.hoursOverride, sams_hoursoverridereason: item.hoursOverride === null ? null : item.hoursOverrideReason?.trim() ?? null } : {}),
     'transactioncurrencyid@odata.bind': `/transactioncurrencies(${rates.currencyId})`,
   };
   await updateRow('sams_financeestimates', item.estimateId, fields);

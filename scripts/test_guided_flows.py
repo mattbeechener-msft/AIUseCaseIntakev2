@@ -257,7 +257,8 @@ class CaseActivityContracts(unittest.TestCase):
 
     def test_platform_forecast_revisions_appear_in_activity_without_blocking_the_summary(self):
         cycle = G.build("guided-coordinate")["actions"]["Enrolled_or_requested"]["actions"]["Coordinate_cycle"]["actions"]
-        self.assertEqual(cycle["Write_authoritative_summary"]["runAfter"], {"Record_forecast_activity": ["Succeeded", "Failed", "TimedOut", "Skipped"]})
+        self.assertEqual(cycle["Write_authoritative_summary"]["runAfter"], {"Record_value_activity": ["Succeeded", "Failed", "TimedOut", "Skipped"]})
+        self.assertEqual(cycle["Record_value_activity"]["runAfter"], {"Record_forecast_activity": ["Succeeded", "Failed", "TimedOut", "Skipped"]})
         tree = dict((name, action) for name, action, _ in actions(cycle))
         test = tree["Forecast_revised"]["expression"]["equals"][0]
         self.assertTrue(balanced(test[1:]))
@@ -312,6 +313,48 @@ class SummaryMaintenanceContracts(unittest.TestCase):
         for name in ["Forecast_consumption", "Forecast_benefit", "Forecast_cost", "Forecast_complete", "Forecast_roi"]:
             self.assertTrue(balanced(json.dumps(tree[name]["inputs"])), name)
         self.assertIn("formatNumber", tree["Forecast_roi"]["inputs"])
+
+    def test_finance_adjusted_hours_drive_the_business_case_without_reopening_existing_cases(self):
+        tree = dict((name, action) for name, action, _ in actions(G.build("guided-coordinate")["actions"]))
+        usable = "@coalesce(outputs('Financial_estimate')?['sams_hoursoverride'],body('Get_case')?['sams_hourssavedpermonth'])"
+        self.assertEqual(tree["Financial_inputs"]["inputs"]["hours"]["hours"], usable)
+        # The Finance fingerprint holds the same value as before for every case without an adjustment.
+        self.assertEqual(tree["Finance_change_inputs"]["inputs"]["hours"]["hours"], usable)
+        self.assertEqual(tree["Write_authoritative_summary"]["inputs"]["parameters"]["item/sams_forecasthourspermonth"], "@outputs('Financial_inputs')?['hours']?['hours']")
+        self.assertIn("sams_hoursoverride", tree["List_financial_estimate"]["inputs"]["parameters"]["$select"])
+        snapshot = tree["Current_input_snapshot"]["inputs"]
+        self.assertNotIn("sams_hoursoverride", snapshot["platformBenefit"], "Finance's figure never reopens Solutioning")
+        self.assertEqual(snapshot["v"], G.SNAPSHOT_VERSION)
+
+    def test_finance_hours_and_score_changes_are_logged_once_without_reopening(self):
+        tree = dict((name, action) for name, action, _ in actions(G.build("guided-coordinate")["actions"]))
+        snapshot = tree["Current_input_snapshot"]["inputs"]
+        self.assertIn("sams_hoursoverride", snapshot["financeHoursOverride"])
+        self.assertIn("sams_valuescore", snapshot["scores"])
+        reopen_flags = json.dumps({name: tree[name] for name in tree if name.endswith("_changed")})
+        self.assertNotIn("financeHoursOverride", reopen_flags)
+        self.assertNotIn("'scores'", reopen_flags)
+        for test_name, event_name, kind, team in [("Finance_hours_revised", "Write_finance_hours_revision", G.B + 6, G.B + 1), ("Scores_revised", "Write_score_revision", G.B + 10, G.B)]:
+            condition = tree[test_name]["expression"]["equals"][0]
+            self.assertTrue(balanced(condition[1:]), test_name)
+            self.assertIn("not(variables('NewCycle'))", condition)
+            fields = tree[event_name]["inputs"]["parameters"]
+            self.assertEqual((fields["item/sams_kind"], fields["item/sams_team"]), (kind, team))
+            for name in ["item/sams_eventkey", "item/sams_title", "item/sams_detail"]:
+                self.assertTrue(balanced(fields[name][1:]), f"{event_name} {name}")
+        # No hours adjustment existed before the upgrade, so the first one is logged; earlier scores are unknown, so not.
+        self.assertIn("coalesce(outputs('Previous_input_snapshot')?['financeHoursOverride'],'')", tree["Finance_hours_revised"]["expression"]["equals"][0])
+        self.assertIn("?['scores'],null))", tree["Scores_revised"]["expression"]["equals"][0])
+        self.assertIn("sams_hoursoverridereason", tree["Write_finance_hours_revision"]["inputs"]["parameters"]["item/sams_detail"])
+        self.assertIn("sams_scorereason", tree["Write_score_revision"]["inputs"]["parameters"]["item/sams_detail"])
+
+    def test_score_edits_refresh_the_quadrant_but_are_not_solutioning_inputs(self):
+        trigger = json.dumps(D.input_change("platform-input")["triggers"])
+        for name in D.SCORE_FIELDS:
+            self.assertIn(name, trigger)
+            self.assertNotIn(name, D.PLATFORM_FIELDS)
+        legacy = dict((name, action) for name, action, _ in actions(D.coordinator()["actions"]))
+        self.assertEqual(legacy["Write_authoritative_summary"]["inputs"]["parameters"]["item/sams_forecasthourspermonth"], "@body('Get_case')?['sams_hourssavedpermonth']")
 
 
 class UpdateModelContracts(unittest.TestCase):
@@ -470,6 +513,11 @@ class UpdateModelContracts(unittest.TestCase):
         self.assertNotIn("substring(", copy)
         self.assertIn("startsWith(string(coalesce(", copy)
         self.assertIn("triggerBody()?['sams_status']", tree["Delivery_event_key"][0]["inputs"])
+        # A re-run for an unchanged Live case keeps the recorded month instead of moving it to the current month.
+        self.assertEqual(tree["Delivery_go_live"][0]["runAfter"], {"Find_delivery_estimate": ["Succeeded"]})
+        go_live = tree["Delivery_go_live"][0]["inputs"]
+        self.assertTrue(balanced(go_live[1:]))
+        self.assertIn("coalesce(body('Get_case')?['sams_golivemonth'],first(body('Find_delivery_estimate')?['value'])?['sams_golivemonth'])", go_live)
         revert = tree["Revert_unapproved_delivery_status"][0]["inputs"]["parameters"]
         self.assertIn("reverted", revert["item/sams_assessmenterror"])
         self.assertNotIn(str(G.B + 6), revert["item/sams_status"].split("createArray")[0])

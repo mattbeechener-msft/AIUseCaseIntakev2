@@ -360,6 +360,8 @@ export interface UseCaseRecord {
   currentProcess: string | null;
   exampleRequest: string | null;
   hoursSavedPerMonth: number | null;
+  /** Usable hours the business case uses: Finance's adjusted figure, else Solutioning's (coordinator-maintained). */
+  forecastHoursPerMonth?: number | null;
   audience: number | null;
   usersBand: number | null;
   usageFrequency: number | null;
@@ -383,6 +385,8 @@ export interface UseCaseRecord {
   valueScore: number | null;
   feasibilityScore: number | null;
   priorityScore: number | null;
+  /** Why Solutioning last changed the value or feasibility score by hand. */
+  scoreReason?: string | null;
   rubricVersion: string | null;
   status: number | null;
   reviewedBy: string | null;
@@ -484,6 +488,7 @@ export function toUseCase(row: Sams_usecases, systems: TargetSystem[]): UseCaseR
     currentProcess: text(row.sams_currentprocess),
     exampleRequest: text(row.sams_examplerequest),
     hoursSavedPerMonth: numeric(row.sams_hourssavedpermonth),
+    forecastHoursPerMonth: numeric(row.sams_forecasthourspermonth),
     audience: numeric(row.sams_audience),
     usersBand: numeric(row.sams_usersband),
     usageFrequency: numeric(row.sams_usagefrequency),
@@ -507,6 +512,7 @@ export function toUseCase(row: Sams_usecases, systems: TargetSystem[]): UseCaseR
     valueScore: numeric(row.sams_valuescore),
     feasibilityScore: numeric(row.sams_feasibilityscore),
     priorityScore: numeric(row.sams_priorityscore),
+    scoreReason: text(row.sams_scorereason),
     rubricVersion: text(row.sams_rubricversion),
     status: numeric(row.sams_status),
     reviewedBy: text(row.sams_reviewedby),

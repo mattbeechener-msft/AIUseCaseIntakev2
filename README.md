@@ -31,6 +31,8 @@ assistant recommends the Microsoft tool best suited to build it, estimates its v
 band, and saves it to Microsoft Dataverse. The review teams then work each case in the **Agentic Use Case
 Studio v2** code app until it is approved, approved with conditions, or declined.
 
+![A case in Agentic Use Case Studio v2: the stage bar, the Solutioning checklist and the case details](screenshots/case-solutioning.png)
+
 ---
 
 ## What it does
@@ -47,13 +49,17 @@ Studio v2** code app until it is approved, approved with conditions, or declined
    replies with an ID such as `AUC-01042`. The submitter can later ask for its status, or ask the agent to
    update the idea or answer a reviewer's question.
 4. **Review**: a case moves through three guided stages, each a short checklist owned by one team:
-   - **Solutioning** confirms the scope, the recommended tool and credits, and the connectors.
+   - **Solutioning** confirms the scope, the recommended tool and credits, the connectors, and the hours
+     saved. It can also change the agent's **value and feasibility scores** (1 to 5, with a reason), which
+     set the case's priority and its place on the value × feasibility matrix.
    - **Security** classifies the connectors and data access and records conditions.
    - **Finance** confirms costs and monetary benefits, and approves, declines, edits or adds the
-     qualitative benefits.
+     qualitative benefits. Finance can keep Solutioning's **hours saved per month** or use its own figure,
+     with a reason, for the business case and ROI.
 
    Security and Finance work in parallel once Solutioning has confirmed the plan. Solutioning then
-   records the **final decision**, and the requester gets an email with the outcome and next steps.
+   records the **final decision**, and can adjust the scores again at that point. The requester gets an
+   email with the outcome and next steps.
 5. **Deliver and track value**: approved cases move to *In build* and *Live*. Finance records the go-live
    month, actual project cost and monthly actuals, and the portfolio shows forecast against realized
    value.
@@ -63,8 +69,45 @@ Submitted → In review → Approved / Approved with conditions → In build →
               ↘ Needs information (any team asks the requester)      ↘ Declined
 ```
 
-Every change is recorded in the case **Activity** history. A team can reopen its own completed review
-with a reason, and a decided case shows *Update pending* until the changed reviews are complete.
+Every change is recorded in the case **Activity** history, including Finance's hours adjustments and
+manual score changes with their reasons. A team can reopen its own completed review with a reason, and a
+decided case shows *Update pending* until the changed reviews are complete.
+
+## A quick tour
+
+Screenshots are from a test environment with sample data.
+
+**All use cases.** Every case you can see, with sorting, filters, column choice and Export to Excel
+(the export keeps the filter and order on screen).
+
+![The All use cases list](screenshots/all-use-cases.png)
+
+**Finance review.** Finance confirms the time and cash benefits, keeping Solutioning's hours or using its
+own figure with a reason, then approves, declines, edits or adds the qualitative benefits that sit outside
+the ROI.
+
+![The Finance review Benefits step with a Finance hours adjustment](screenshots/finance-benefits.png)
+
+**Connector catalog.** Security sets one policy per connector. Solutioning picks from the catalog for
+each case, and Security decides case by case where the policy asks for a review.
+
+![The connector catalog](screenshots/connector-catalog.png)
+
+To set the catalog up in bulk, download it to Excel with every Microsoft-published connector, set the
+policies, and upload it. Nothing changes until you confirm the summary.
+
+![The summary shown after uploading the catalog workbook](screenshots/catalog-excel-upload.png)
+
+**Insights.** The portfolio at a glance, and Value & ROI with forecast and realized value.
+
+![Insights: portfolio overview](screenshots/insights-portfolio.png)
+
+![Insights: Value & ROI for one department](screenshots/value-roi.png)
+
+**Configuration.** Turn the Security and Finance reviews on or off, assign the owner teams and choose
+who gets notified.
+
+![Configuration: review process](screenshots/configuration.png)
 
 ## What's in the box
 
@@ -91,6 +134,7 @@ rubric/             Source of truth for the tool-selection, value and credit rub
 evals/              Single-turn test set for the Copilot Studio Evaluate tab + end-to-end personas
 scripts/            Python scripts that build the flows, agent and schema, deploy.ps1, and their tests
 docs/               Deployment guide, and roles and access
+screenshots/        Screenshots used in this README
 ```
 
 ## Getting started
@@ -103,6 +147,10 @@ docs/               Deployment guide, and roles and access
 - **Copilot Studio** with capacity for agents on the **GitHub Copilot harness** (usage-based Copilot Credits)
 - The **Dataverse MCP server** allowed for Copilot Studio (on by default)
 - [Power Platform CLI](https://aka.ms/pac/install) if you import from the command line
+
+You don't need version 1. `AgenticUseCaseIntakeV2` is standalone: it carries every table, flow, role, the
+agent and the app it uses, including the use case tables it shares with v1. It installs into an
+environment with or without v1.
 
 ### Import the solution
 

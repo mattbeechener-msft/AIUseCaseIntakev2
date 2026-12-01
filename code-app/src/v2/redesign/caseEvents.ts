@@ -1,16 +1,16 @@
 // Activity timeline kinds; option values match the sams_caseeventkind choice (scripts/v24_schema_def.py).
 const BASE = 726410000;
-export const CASE_EVENT_KINDS = ['submitted', 'forecast', 'stage', 'note', 'request', 'response', 'override', 'connector', 'decision', 'reminder'] as const;
+export const CASE_EVENT_KINDS = ['submitted', 'forecast', 'stage', 'note', 'request', 'response', 'override', 'connector', 'decision', 'reminder', 'scores'] as const;
 export type CaseEventKind = (typeof CASE_EVENT_KINDS)[number];
 
 export const CASE_EVENT_LABELS: Record<CaseEventKind, string> = {
   submitted: 'Submitted', forecast: 'Credit forecast', stage: 'Stage completed', note: 'Note', request: 'Information requested',
-  response: 'Response received', override: 'Finance override', connector: 'Connector decision', decision: 'Final decision', reminder: 'Reminder sent',
+  response: 'Response received', override: 'Finance override', connector: 'Connector decision', decision: 'Final decision', reminder: 'Reminder sent', scores: 'Scores updated',
 };
 
 export const CASE_EVENT_ICONS: Record<CaseEventKind, string> = {
   submitted: 'send', forecast: 'cash', stage: 'check', note: 'outcome', request: 'mail',
-  response: 'mail', override: 'value', connector: 'connector', decision: 'flag', reminder: 'clock',
+  response: 'mail', override: 'value', connector: 'connector', decision: 'flag', reminder: 'clock', scores: 'matrix',
 };
 
 export const caseEventValue = (kind: CaseEventKind) => BASE + CASE_EVENT_KINDS.indexOf(kind);

@@ -11,8 +11,8 @@ export interface IntakeValue {
   benefitYear: number | null;
 }
 
-export function intakeValue(record: { hoursSavedPerMonth: number | null; forecastAnnualBenefit: number | null }): IntakeValue {
-  const hours = record.hoursSavedPerMonth;
+export function intakeValue(record: { hoursSavedPerMonth: number | null; forecastHoursPerMonth?: number | null; forecastAnnualBenefit: number | null }): IntakeValue {
+  const hours = caseHours(record);
   const benefit = record.forecastAnnualBenefit;
   return {
     hoursMonth: hours,
@@ -20,4 +20,9 @@ export function intakeValue(record: { hoursSavedPerMonth: number | null; forecas
     benefitMonth: benefit === null ? null : Math.round(benefit / 12),
     benefitYear: benefit,
   };
+}
+
+/** Usable hours the business case uses: Finance's adjusted figure (kept on the case by the coordinator), else Solutioning's. */
+export function caseHours(record: { hoursSavedPerMonth: number | null; forecastHoursPerMonth?: number | null }): number | null {
+  return record.forecastHoursPerMonth ?? record.hoursSavedPerMonth;
 }

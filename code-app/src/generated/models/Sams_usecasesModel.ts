@@ -309,6 +309,7 @@ export interface Sams_usecasesBase {
   sams_forecastannualbenefit?: number;
   sams_golivemonth?: string;
   sams_hourlycostoverride?: number;
+  sams_forecasthourspermonth?: number;
   sams_hourssavedpermonth?: number;
   sams_illustrativeonly?: boolean;
   sams_infoneeded?: string;
@@ -329,6 +330,7 @@ export interface Sams_usecasesBase {
   sams_projectcostforecast?: number;
   sams_publicreviewconditions?: string;
   sams_rationale?: string;
+  sams_scorereason?: string;
   sams_recommendedtool?: Sams_usecasessams_recommendedtool;
   sams_requestedjourneyversion?: number;
   sams_reviewedby?: string;

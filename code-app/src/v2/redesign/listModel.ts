@@ -3,6 +3,7 @@ import { CREDIT_LABELS, CREDIT_OPTIONS, STATUS_LABELS, TOOL_LABELS, TOOL_OPTIONS
 import { QUADRANTS, QUADRANT_LABELS, quadrantFor, quadrantFromValue, type Quadrant } from './quadrant.ts';
 import { DATE_PRESETS, dayStart, formatDay, presetRange, type DatePreset } from './dates.ts';
 import { VALUE_TYPES, alsoOutcomes, valueType, type ValueType } from './valueType.ts';
+import { caseHours } from './value.ts';
 
 export interface ListRow {
   id: string; number: string; title: string; department: string;
@@ -40,7 +41,8 @@ export const quadrantLabel = (row: Pick<ListRow, 'quadrant'>) => row.quadrant ? 
 export function toListRow(record: UseCaseRecord, step?: { labels: string[]; progress: string; order: number | null }): ListRow {
   const tool = record.finalTool ?? record.recommendedTool;
   const band = creditBandFor(record.estimatedMonthlyCredits) ?? record.creditBand;
-  const quadrant = quadrantFromValue(record.valueQuadrant) ?? quadrantFor(record.valueScore, record.feasibilityScore);
+  // Scores are the source of truth (Solutioning can change them); the stored quadrant mirrors them a run later.
+  const quadrant = quadrantFor(record.valueScore, record.feasibilityScore) ?? quadrantFromValue(record.valueQuadrant);
   return {
     id: record.id, number: record.number ?? '', title: record.title, department: record.raw?.sams_department?.trim() || '',
     solution: tool === null ? null : TOOL_SHORT[tool] ?? TOOL_LABELS[tool] ?? null, solutionFull: tool === null ? null : TOOL_LABELS[tool] ?? null,
@@ -48,7 +50,7 @@ export function toListRow(record: UseCaseRecord, step?: { labels: string[]; prog
     status: record.status === null ? 'Not set' : STATUS_LABELS[record.status] ?? 'Not set', statusValue: record.status,
     urgency: record.urgency === null ? null : URGENCY_LABELS[record.urgency] ?? null, urgencyValue: record.urgency,
     quadrant, valueScore: record.valueScore, feasibilityScore: record.feasibilityScore,
-    hours: record.hoursSavedPerMonth, credits: record.estimatedMonthlyCredits, band: band === null ? NO_FORECAST : CREDIT_LABELS[band] ?? NO_FORECAST,
+    hours: caseHours(record), credits: record.estimatedMonthlyCredits, band: band === null ? NO_FORECAST : CREDIT_LABELS[band] ?? NO_FORECAST,
     roi: record.forecastRoiPercent, benefit: record.forecastAnnualBenefit, submitted: record.createdOn,
     cashRoi: record.forecastCashAnnualBenefit ? record.forecastCashRoiPercent : null, cashBenefit: record.forecastCashAnnualBenefit,
     valueType: valueType({ focus: record.benefitFocus, total: record.forecastAnnualBenefit, cash: record.forecastCashAnnualBenefit }), alsoOutcomes: alsoOutcomes(record.benefitFocus),

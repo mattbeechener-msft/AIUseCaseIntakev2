@@ -31,3 +31,18 @@ export function quadrantFor(valueScore: number | null | undefined, feasibilitySc
   if (highValue) return feasible ? 'high-roi' : 'strategic';
   return feasible ? 'tactical' : 'low-value';
 }
+
+export const SCORE_OPTIONS = [1, 2, 3, 4, 5] as const;
+export const VALUE_SCORE_LABELS: Record<number, string> = { 1: 'Very low', 2: 'Low', 3: 'Medium', 4: 'High', 5: 'Very high' };
+export const FEASIBILITY_SCORE_LABELS: Record<number, string> = { 1: 'Very hard', 2: 'Hard', 3: 'Moderate', 4: 'Easy', 5: 'Very easy' };
+
+/** Priority is value × feasibility (1–25); unknown when either score is missing. */
+export function priorityFor(valueScore: number | null | undefined, feasibilityScore: number | null | undefined): number | null {
+  return score(valueScore) && score(feasibilityScore) && Number.isInteger(valueScore) && Number.isInteger(feasibilityScore) ? (valueScore as number) * (feasibilityScore as number) : null;
+}
+
+/** A manual score change needs whole scores from 1 to 5 and the reason, which is shown in the case Activity. */
+export function scoreChangeProblem(valueScore: number | null, feasibilityScore: number | null, reason: string): string {
+  if (priorityFor(valueScore, feasibilityScore) === null) return 'Choose a value score and a feasibility score from 1 to 5.';
+  return reason.trim() ? '' : 'Give the reason for changing the scores.';
+}

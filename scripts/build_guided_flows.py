@@ -675,7 +675,7 @@ def coordinator():
     work = result["actions"]["Enrolled_or_requested"]["actions"]["Coordinate_cycle"]["actions"]
     work["Snapshot_security_mode"] = set_variable("SecurityRequired", f"@if(variables('NewCycle'),if(equals({CASE}?['sams_illustrativeonly'],true),equals({CASE}?['sams_assessmentsecurityrequired'],true),equals(outputs('Configuration')?['sams_securityenabled'],true)),equals({CASE}?['sams_assessmentsecurityrequired'],true))")
     work["Snapshot_finance_mode"] = set_variable("FinanceRequired", f"@if(variables('NewCycle'),if(equals({CASE}?['sams_illustrativeonly'],true),equals({CASE}?['sams_assessmentfinancerequired'],true),equals(outputs('Configuration')?['sams_financeenabled'],true)),equals({CASE}?['sams_assessmentfinancerequired'],true))")
-    extra_finance = ["sams_useplatformcredits", "sams_creditsmonthlyoverride", "sams_creditoverridereason"]
+    extra_finance = ["sams_useplatformcredits", "sams_creditsmonthlyoverride", "sams_creditoverridereason", "sams_hoursoverride", "sams_hoursoverridereason"]
     work["List_financial_estimate"]["inputs"]["parameters"]["$select"] += "," + ",".join(extra_finance)
     work["List_target_inputs"]["inputs"]["parameters"]["$select"] += ",sams_usecasesystemid"
     old_snapshot = f"json(if(empty({CASE}?['sams_assessmentinputsnapshot']),'{{}}',{CASE}?['sams_assessmentinputsnapshot']))"
@@ -693,7 +693,10 @@ def coordinator():
     defaults = "outputs('Finance_defaults')"
     quantity = f"if(equals({estimate}?['sams_useplatformcredits'],false),{estimate}?['sams_creditsmonthlyoverride'],{CASE}?['sams_estimatedmonthlycredits'])"
     license_default = f"if(or(equals({estimate}?['sams_costtemplate'],{B+1}),and(equals({estimate}?['sams_costtemplate'],null),equals(coalesce({CASE}?['sams_finaltool'],{CASE}?['sams_recommendedtool']),{B+6}))),{defaults}?['sams_workflowlicensingcost'],{defaults}?['sams_agentlicensingcost'])"
-    hours = {"hours": f"@{CASE}?['sams_hourssavedpermonth']", "hourly": f"@coalesce({estimate}?['sams_hourlycostoverride'],{defaults}?['sams_hourlycost'])", "cash": f"@{estimate}?['sams_cashsavedpermonth']", "focus": f"@{estimate}?['sams_benefitfocus']"}
+    # Finance's adjusted usable hours win in the business case; Solutioning's estimate on the case is kept unchanged.
+    # Without an adjustment this is the case value, so fingerprints of existing cases do not change.
+    usable_hours = f"coalesce({estimate}?['sams_hoursoverride'],{CASE}?['sams_hourssavedpermonth'])"
+    hours = {"hours": "@" + usable_hours, "hourly": f"@coalesce({estimate}?['sams_hourlycostoverride'],{defaults}?['sams_hourlycost'])", "cash": f"@{estimate}?['sams_cashsavedpermonth']", "focus": f"@{estimate}?['sams_benefitfocus']"}
     costs = {"licensing": f"@coalesce({estimate}?['sams_monthlylicensingcost'],{license_default})", "credits": "@" + quantity, "source": f"@{estimate}?['sams_useplatformcredits']", "overrideReason": f"@{estimate}?['sams_creditoverridereason']", "manualConsumption": f"@{estimate}?['sams_consumptioncostoverride']", "creditPrice": f"@if(equals({estimate}?['sams_consumptioncostoverride'],null),{defaults}?['sams_creditcostper1000'],null)", "other": f"@{estimate}?['sams_othermonthlycost']", "reviewed": f"@{estimate}?['sams_consumptionreviewed']", "currency": f"@{estimate}?['_transactioncurrencyid_value']"}
     project = {"investment": f"@{estimate}?['sams_projectcostforecast']"}
     work["Financial_inputs"] = D.compose({"hours": hours, "costs": costs, "project": project})
@@ -715,10 +718,13 @@ def coordinator():
         "financeProject": "@string(outputs('Financial_inputs')?['project'])",
         "securityPlans": "@string(variables('PlanPolicyInputs'))",
         "outcomes": "@" + goals,
+        # Read only to log Activity (never to reopen a review), so adding them did not need a new fingerprint version.
+        "financeHoursOverride": f"@if(equals({estimate}?['sams_hoursoverride'],null),'',string({estimate}?['sams_hoursoverride']))",
+        "scores": f"@string(createArray({CASE}?['sams_valuescore'],{CASE}?['sams_feasibilityscore']))",
     })
     tool = f"coalesce({CASE}?['sams_finaltool'],{CASE}?['sams_recommendedtool'])"
     work = insert_before(work, "Current_input_snapshot", {"Finance_change_inputs": D.compose({
-        "hours": {"hours": f"@{CASE}?['sams_hourssavedpermonth']", "hourlyOverride": f"@{estimate}?['sams_hourlycostoverride']", "cash": f"@{estimate}?['sams_cashsavedpermonth']", "focus": f"@{estimate}?['sams_benefitfocus']"},
+        "hours": {"hours": "@" + usable_hours, "hourlyOverride": f"@{estimate}?['sams_hourlycostoverride']", "cash": f"@{estimate}?['sams_cashsavedpermonth']", "focus": f"@{estimate}?['sams_benefitfocus']"},
         "costs": {"licensingOverride": f"@{estimate}?['sams_monthlylicensingcost']", "template": f"@{estimate}?['sams_costtemplate']", "tool": "@" + tool,
                   "credits": "@" + quantity, "source": f"@{estimate}?['sams_useplatformcredits']", "overrideReason": f"@{estimate}?['sams_creditoverridereason']",
                   "manualConsumption": f"@{estimate}?['sams_consumptioncostoverride']", "other": f"@{estimate}?['sams_othermonthlycost']",
@@ -890,6 +896,45 @@ def coordinator():
             }),
         }),
     })
+    previous_snapshot, current_snapshot = "outputs('Previous_input_snapshot')", "outputs('Current_input_snapshot')"
+
+    def revised_since(key, missing=None):
+        # A key absent from a snapshot written before it existed logs nothing, unless its value before the upgrade is
+        # known (missing): no Finance hours adjustment could exist then, so the first one after the upgrade is logged.
+        before = f"{previous_snapshot}?['{key}']" if missing is None else f"coalesce({previous_snapshot}?['{key}'],'{missing}')"
+        known = "" if missing is not None else f"not(equals({previous_snapshot}?['{key}'],null)),"
+        return f"and(not(variables('NewCycle')),equals({previous_snapshot}?['v'],{SNAPSHOT_VERSION}),{known}not(equals({before},{current_snapshot}?['{key}'])))"
+
+    def stamp(kind):
+        return f"concat({CASE}?['sams_usecaseid'],':{kind}:',coalesce({previous_snapshot}?['{kind}'],''),'>',{current_snapshot}?['{kind}'],':',formatDateTime(utcNow(),'yyyyMMddHH'))"
+
+    case_link = {"sams_occurredon": "@utcNow()", "sams_sourceid": f"@{CASE}?['sams_usecaseid']", "sams_UseCaseId@odata.bind": f"@concat('/sams_usecases(',{CASE}?['sams_usecaseid'],')')"}
+    adjusted = f"{current_snapshot}?['financeHoursOverride']"
+    estimate_hours = f"{CASE}?['sams_hourssavedpermonth']"
+    score_text = lambda scores: f"concat('value ',if(equals(json({scores})[0],null),'not set',string(json({scores})[0])),' and feasibility ',if(equals(json({scores})[1],null),'not set',string(json({scores})[1])))"
+    scores_now, scores_before = f"{current_snapshot}?['scores']", f"{previous_snapshot}?['scores']"
+    work = insert_before(work, "Write_authoritative_summary", {
+        "Record_value_activity": D.scope({
+            "Finance_hours_revised": D.truth(revised_since("financeHoursOverride", missing=""), {
+                "Write_finance_hours_revision": D.create("sams_caseevents", {
+                    "sams_name": f"@concat(coalesce({CASE}?['sams_usecasenumber'],'Use case'),' / hours')",
+                    "sams_eventkey": f"@{stamp('financeHoursOverride')}", "sams_kind": B + 6, "sams_team": B + 1,
+                    "sams_title": f"@if(empty({adjusted}),'Finance removed its hours adjustment; the business case uses the Solutioning estimate',concat('Finance adjusted the usable hours to ',{adjusted},' / month'))",
+                    "sams_detail": f"@take(concat('Solutioning estimate: ',{shown(estimate_hours)},' hours / month. ',trim(coalesce({estimate}?['sams_hoursoverridereason'],''))),4000)",
+                    **case_link,
+                }),
+            }),
+            "Scores_revised": D.truth(revised_since("scores"), {
+                "Write_score_revision": D.create("sams_caseevents", {
+                    "sams_name": f"@concat(coalesce({CASE}?['sams_usecasenumber'],'Use case'),' / scores')",
+                    "sams_eventkey": f"@{stamp('scores')}", "sams_kind": B + 10, "sams_team": B,
+                    "sams_title": f"@concat('Solutioning set the scores to ',{score_text(scores_now)})",
+                    "sams_detail": f"@take(concat('Was ',{score_text(scores_before)},'. ',trim(coalesce({CASE}?['sams_scorereason'],''))),4000)",
+                    **case_link,
+                }),
+            }),
+        }),
+    })
     scored = f"and(not(equals({value},null)),not(equals({feasible},null)),{D.member(value, [1, 2, 3, 4, 5])},{D.member(feasible, [1, 2, 3, 4, 5])})"
     summary = work["Write_authoritative_summary"]["inputs"]["parameters"]
     summary["item/sams_forecastroipercent"] = "@outputs('Forecast_roi')"
@@ -898,6 +943,7 @@ def coordinator():
     summary["item/sams_forecastcashannualbenefit"] = "@outputs('Forecast_cash_annual_benefit')"
     # Finance's benefit focus is mirrored on the case so every list can show the value type without reading the estimate.
     summary["item/sams_forecastbenefitfocus"] = f"@{h}?['focus']"
+    summary["item/sams_forecasthourspermonth"] = f"@{h}?['hours']"
     summary["item/sams_valuequadrant"] = (
         f"@if({scored},if(greaterOrEquals({value},3),if(greaterOrEquals({feasible},3),{B},{B+1}),if(greaterOrEquals({feasible},3),{B+2},{B+3})),null)"
     )
@@ -933,8 +979,10 @@ def coordinator():
     reordered_after = result["actions"]["Enrolled_or_requested"]["actions"]["Coordinate_cycle"]["actions"]
     successor = next(name for name, action in reordered_after.items() if "Prepare_changed_intake_outcomes" in (action.get("runAfter") or {}))
     reordered_after[successor]["runAfter"] = {"Prepare_changed_intake_outcomes": ["Succeeded", "Failed", "TimedOut"]}
-    # The forecast Activity entry is informational too: the summary is written whether or not it was recorded.
-    reordered_after["Write_authoritative_summary"]["runAfter"] = {"Record_forecast_activity": ["Succeeded", "Failed", "TimedOut", "Skipped"]}
+    # The forecast, hours and score Activity entries are informational too: the summary is written whether or not they were recorded.
+    informational = ["Succeeded", "Failed", "TimedOut", "Skipped"]
+    reordered_after["Record_value_activity"]["runAfter"] = {"Record_forecast_activity": informational}
+    reordered_after["Write_authoritative_summary"]["runAfter"] = {"Record_value_activity": informational}
     events = result["actions"]["Queue_notifications"]["actions"]["Queue_current_events"]["actions"]
     reopened = {}
     for prefix, domain, number, state_name, required, change_name, review_row in [
@@ -1021,16 +1069,19 @@ def delivery():
     result = base("sams_usecase", 3, "sams_status,sams_golivemonth")
     status = f"{CASE}?['sams_status']"
     approved = f"and(not(empty({CASE}?['sams_decisionrecordedon'])),{D.member(CASE + '?[' + chr(39) + 'sams_finaldecision' + chr(39) + ']', [B, B + 1])})"
-    month = f"if(empty({CASE}?['sams_golivemonth']),formatDateTime(startOfMonth(utcNow()),'yyyy-MM-dd'),substring(string({CASE}?['sams_golivemonth']),0,10))"
     estimate = "first(body('Find_delivery_estimate')?['value'])"
+    # The month already on the estimate wins over "this month": a later run for an unchanged Live case (the coordinator
+    # rewrites the status) must not move the go-live month, and with it the months actuals are due from.
+    recorded = f"coalesce({CASE}?['sams_golivemonth'],{estimate}?['sams_golivemonth'])"
+    month = f"if(empty({recorded}),formatDateTime(startOfMonth(utcNow()),'yyyy-MM-dd'),substring(string({recorded}),0,10))"
     # Activity records the status this run was triggered for, so a quick In build -> Live keeps both entries.
     trigger_status = "triggerBody()?['sams_status']"
     event_status = f"if({D.member(trigger_status, [B + 5, B + 6])},{trigger_status},{status})"
     label = f"if(equals({event_status},{B+6}),concat('Went live (',formatDateTime(outputs('Delivery_go_live'),'MMM yyyy'),')'),'Moved to In build')"
     key = f"concat({CASE}?['sams_usecaseid'],':delivery:',string({event_status}),':',if(equals({event_status},{B+6}),outputs('Delivery_go_live'),''))"
     accepted = D.chain({
-        "Delivery_go_live": D.compose("@" + month),
         "Find_delivery_estimate": D.listed("sams_financeestimates", ["sams_financeestimateid", "sams_golivemonth"], f"sams_authoritativecase eq '@{{{CASE}?['sams_usecaseid']}}'", top=1),
+        "Delivery_go_live": D.compose("@" + month),
         # Logic Apps evaluates every and() argument, so the comparison must be safe on an estimate with no go-live month yet.
         "Copy_go_live_for_actuals": D.truth(f"and(equals({status},{B+6}),not(empty({estimate})),not(startsWith(string(coalesce({estimate}?['sams_golivemonth'],'')),outputs('Delivery_go_live'))))", {
             "Record_go_live_month": update("sams_financeestimates", f"@{estimate}?['sams_financeestimateid']", {"sams_golivemonth": "@outputs('Delivery_go_live')"}),

@@ -87,11 +87,6 @@
                 ]
               },
               "actions": {
-                "Delivery_go_live": {
-                  "type": "Compose",
-                  "inputs": "@if(empty(body('Get_case')?['sams_golivemonth']),formatDateTime(startOfMonth(utcNow()),'yyyy-MM-dd'),substring(string(body('Get_case')?['sams_golivemonth']),0,10))",
-                  "runAfter": {}
-                },
                 "Find_delivery_estimate": {
                   "type": "OpenApiConnection",
                   "inputs": {
@@ -109,8 +104,13 @@
                     },
                     "authentication": "@parameters('$authentication')"
                   },
+                  "runAfter": {}
+                },
+                "Delivery_go_live": {
+                  "type": "Compose",
+                  "inputs": "@if(empty(coalesce(body('Get_case')?['sams_golivemonth'],first(body('Find_delivery_estimate')?['value'])?['sams_golivemonth'])),formatDateTime(startOfMonth(utcNow()),'yyyy-MM-dd'),substring(string(coalesce(body('Get_case')?['sams_golivemonth'],first(body('Find_delivery_estimate')?['value'])?['sams_golivemonth'])),0,10))",
                   "runAfter": {
-                    "Delivery_go_live": [
+                    "Find_delivery_estimate": [
                       "Succeeded"
                     ]
                   }
@@ -147,7 +147,7 @@
                     "actions": {}
                   },
                   "runAfter": {
-                    "Find_delivery_estimate": [
+                    "Delivery_go_live": [
                       "Succeeded"
                     ]
                   }

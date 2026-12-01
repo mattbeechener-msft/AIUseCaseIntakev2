@@ -1,5 +1,6 @@
 """Offline contracts for the 2.4 migration's pure decisions."""
 
+import json
 import unittest
 
 import migrate_v24 as M
@@ -31,6 +32,16 @@ class MigrationTests(unittest.TestCase):
     def test_roi_matches_the_app_forecast_worked_example(self):
         # code-app/tests/finance.test.ts: benefit 73,200; cost 19,800; ROI 53,400 / 19,800.
         self.assertEqual(M.forecast_roi(case(), estimate(), RATES), round(53400 / 19800 * 100, 1))
+
+    def test_finance_adjusted_hours_replace_the_solutioning_estimate_in_the_business_case(self):
+        adjusted = estimate(sams_hoursoverride=40)
+        self.assertEqual(M.usable_hours(case(), adjusted), 40)
+        self.assertEqual(M.usable_hours(case(), adjusted | {"sams_hoursoverride": 0}), 0, "zero is a real adjustment, not blank")
+        self.assertEqual(M.usable_hours(case(), estimate()), 80)
+        self.assertEqual(M.usable_hours(case(), None), 80)
+        self.assertEqual(M.annual_benefit(case(), adjusted, RATES), 40 * 12 * 75 + 1200)
+        self.assertEqual(M.forecast_roi(case(), adjusted, RATES), round((40 * 12 * 75 + 1200 - 19800) / 19800 * 100, 1))
+        self.assertEqual(M.forecast_roi(case(sams_hourssavedpermonth=None), adjusted, RATES), M.forecast_roi(case(), adjusted, RATES))
 
     def test_roi_is_unknown_when_any_input_is_unknown_or_currency_differs(self):
         self.assertIsNone(M.forecast_roi(case(sams_hourssavedpermonth=None), estimate(), RATES))
@@ -125,6 +136,15 @@ class MigrationTests(unittest.TestCase):
         self.assertEqual(calls, [("PATCH", "sams_usecases(case)"), ("POST", "sams_caseevents")])
         self.assertEqual(M.Migration(Client(), apply=False).write("POST", "sams_caseevents", {}, "events"), None)
         self.assertEqual(len(calls), 2)
+
+    def test_snapshot_backfill_adds_scores_in_the_coordinator_format_and_keeps_other_keys(self):
+        raw = json.dumps({"v": 2, "finance": "{\"hours\":{\"hours\":80}}", "outcomes": "[\"Faster é\"]"})
+        updated = json.loads(M.snapshot_with_scores(case(sams_assessmentinputsnapshot=raw, sams_valuescore=4, sams_feasibilityscore=2)))
+        self.assertEqual(updated["scores"], "[4,2]", "matches string(createArray(4,2)) so the next run sees no change")
+        self.assertEqual({key: value for key, value in updated.items() if key != "scores"}, json.loads(raw))
+        self.assertEqual(json.loads(M.snapshot_with_scores(case(sams_assessmentinputsnapshot=raw)))["scores"], "[null,null]")
+        self.assertIsNone(M.snapshot_with_scores(case(sams_assessmentinputsnapshot=json.dumps({"v": 2, "scores": "[1,1]"}), sams_valuescore=5)))
+        self.assertIsNone(M.snapshot_with_scores(case()))
 
 
 if __name__ == "__main__":

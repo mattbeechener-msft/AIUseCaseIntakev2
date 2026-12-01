@@ -58,5 +58,10 @@
         <label description="Reminder sent" languagecode="1033" />
       </labels>
     </option>
+    <option value="726410010" IsHidden="0">
+      <labels>
+        <label description="Scores updated" languagecode="1033" />
+      </labels>
+    </option>
   </options>
 </optionset>

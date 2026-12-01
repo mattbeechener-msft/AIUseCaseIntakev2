@@ -120,10 +120,8 @@ class SchemaDeployment:
         return None
 
     def ensure_solution(self):
-        result = self.client.call("GET", f"solutions?$select=solutionid,_publisherid_value&$filter=uniquename eq '{S.BASE_SOLUTION}'")
-        base = result["value"]
-        if len(base) != 1:
-            raise RuntimeError(f"Install exactly one {S.BASE_SOLUTION} prerequisite solution first.")
+        # A standalone v2 install (the released package) carries every table it needs, so only creating the v2
+        # solution from source needs the v1 base solution, for its publisher.
         extension = self.client.call("GET", f"solutions?$select=solutionid,version&$filter=uniquename eq '{S.SOLUTION}'")["value"]
         if extension:
             self.output(f"[EXISTS] {S.SOLUTION} version {extension[0]['version']}")
@@ -134,6 +132,9 @@ class SchemaDeployment:
             if current < desired:
                 self.output(f"[RELEASE ACTION] Set solution version to {S.VERSION} before export. Additive schema deployment is not blocked by release-version administration.")
             return
+        base = self.client.call("GET", f"solutions?$select=solutionid,_publisherid_value&$filter=uniquename eq '{S.BASE_SOLUTION}'")["value"]
+        if len(base) != 1:
+            raise RuntimeError(f"Import the {S.SOLUTION} package, or install exactly one {S.BASE_SOLUTION} solution to build v2 from source.")
         self.change("Create v2 extension solution", "solutions", {
             "uniquename": S.SOLUTION,
             "friendlyname": "Agentic Use Case Intake v2",

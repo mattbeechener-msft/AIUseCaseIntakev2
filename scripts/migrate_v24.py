@@ -7,6 +7,8 @@ Steps, each idempotent and reported row by row:
   4. Backfill the shared forecast ROI % (same formula as the app's forecast()).
   5. Re-check credit bands against the forecast (rubric thresholds).
   6. Backfill the case activity timeline from recorded dates.
+  7. Add today's value and feasibility scores to each assessment snapshot that predates them, so the coordinator logs
+     the first manual score change in Activity (it cannot tell a change from an upgrade without a previous value).
 
 Writes are never retried automatically. Applying requires --expected-org-id and refuses to overwrite an earlier report.
 """
@@ -31,7 +33,7 @@ EVENT_KIND = {name: B + index for index, name in enumerate(["submitted", "foreca
 COMPLETED = B + 4
 SENT = B + 2
 REDUNDANT_TOLERANCE = 0.005
-STEPS = ("consumption", "costlines", "summary", "events")
+STEPS = ("consumption", "costlines", "summary", "events", "snapshot")
 
 
 def band_for(credits):
@@ -86,11 +88,17 @@ def annual_benefit(case, estimate, rates):
     currency = estimate.get("_transactioncurrencyid_value")
     if currency and rates.get("_transactioncurrencyid_value") and currency != rates["_transactioncurrencyid_value"]:
         return None
-    hours = case.get("sams_hourssavedpermonth")
+    hours = usable_hours(case, estimate)
     hourly = estimate.get("sams_hourlycostoverride") if estimate.get("sams_hourlycostoverride") is not None else rates.get("sams_hourlycost")
     if hours is None or hourly is None:
         return None
     return float(round(hours * 12 * hourly + (estimate.get("sams_cashsavedpermonth") or 0) * 12))
+
+
+def usable_hours(case, estimate):
+    """Finance's adjusted usable hours when set, else Solutioning's estimate on the case. Mirrors the coordinator."""
+    adjusted = (estimate or {}).get("sams_hoursoverride")
+    return adjusted if adjusted is not None else case.get("sams_hourssavedpermonth")
 
 
 def forecast_cost(case, estimate, rates):
@@ -120,7 +128,7 @@ def forecast_roi(case, estimate, rates):
     """Base-scenario first-year ROI %, mirroring code-app/src/v2/finance.ts forecast(). None when incomplete."""
     cost = forecast_cost(case, estimate, rates)
     hourly = estimate.get("sams_hourlycostoverride") if estimate.get("sams_hourlycostoverride") is not None else rates.get("sams_hourlycost")
-    hours = case.get("sams_hourssavedpermonth")
+    hours = usable_hours(case, estimate)
     cash = estimate.get("sams_cashsavedpermonth")
     if cost is None or None in (hours, hourly, cash):
         return None
@@ -172,6 +180,19 @@ def connector_summary(case_id, assessments, connector_names, systems):
     if not names:
         names = [row["sams_name"] for row in systems if row.get("_sams_usecaseid_value") == case_id and row.get("sams_name")]
     return ", ".join(dict.fromkeys(names))[:2000] or None
+
+
+def snapshot_with_scores(case):
+    """The snapshot with today's scores in the coordinator's format (string(createArray(value, feasibility))), or None
+    when there is no snapshot yet or it already holds them. Other keys are kept as they are."""
+    raw = case.get("sams_assessmentinputsnapshot")
+    if not raw:
+        return None
+    snapshot = json.loads(raw)
+    if not isinstance(snapshot, dict) or "scores" in snapshot:
+        return None
+    snapshot["scores"] = json.dumps([case.get("sams_valuescore"), case.get("sams_feasibilityscore")], separators=(",", ":"))
+    return json.dumps(snapshot, separators=(",", ":"), ensure_ascii=False)
 
 
 def event(key, case_id, kind, title, occurred, detail=None, team=None, source=None):
@@ -230,8 +251,8 @@ class Migration:
         if len(self.rates) != 1:
             raise RuntimeError("Exactly one default ROI configuration is required.")
         self.rates = self.rates[0]
-        self.cases = all_rows(c, "sams_usecases?$select=sams_usecaseid,sams_usecasenumber,sams_name,createdon,sams_submitteremail,sams_estimatedmonthlycredits,sams_creditband,sams_creditdrivers,sams_hourssavedpermonth,sams_recommendedtool,sams_finaltool,sams_connectorsummary,sams_forecastroipercent,sams_forecastannualbenefit,sams_forecastcashroipercent,sams_forecastcashannualbenefit,sams_forecastbenefitfocus,sams_valuescore,sams_feasibilityscore,sams_valuequadrant")
-        self.estimates = {row["_sams_usecaseid_value"]: row for row in all_rows(c, "sams_financeestimates?$select=sams_financeestimateid,_sams_usecaseid_value,_ownerid_value,sams_cashsavedpermonth,sams_hourlycostoverride,sams_monthlylicensingcost,sams_consumptioncostoverride,sams_projectcostforecast,sams_othermonthlycost,sams_costtemplate,sams_benefitfocus,_transactioncurrencyid_value,sams_useplatformcredits,sams_creditsmonthlyoverride,sams_creditpriceper1000,sams_contingencypercent")}
+        self.cases = all_rows(c, "sams_usecases?$select=sams_usecaseid,sams_usecasenumber,sams_name,createdon,sams_submitteremail,sams_estimatedmonthlycredits,sams_creditband,sams_creditdrivers,sams_hourssavedpermonth,sams_recommendedtool,sams_finaltool,sams_connectorsummary,sams_forecastroipercent,sams_forecastannualbenefit,sams_forecastcashroipercent,sams_forecastcashannualbenefit,sams_forecastbenefitfocus,sams_forecasthourspermonth,sams_valuescore,sams_feasibilityscore,sams_valuequadrant,sams_assessmentinputsnapshot")
+        self.estimates = {row["_sams_usecaseid_value"]: row for row in all_rows(c, "sams_financeestimates?$select=sams_financeestimateid,_sams_usecaseid_value,_ownerid_value,sams_cashsavedpermonth,sams_hoursoverride,sams_hourlycostoverride,sams_monthlylicensingcost,sams_consumptioncostoverride,sams_projectcostforecast,sams_othermonthlycost,sams_costtemplate,sams_benefitfocus,_transactioncurrencyid_value,sams_useplatformcredits,sams_creditsmonthlyoverride,sams_creditpriceper1000,sams_contingencypercent")}
         self.lines = {row["_sams_financeestimateid_value"] for row in all_rows(c, "sams_financecostlines?$select=_sams_financeestimateid_value")}
         self.assessments = all_rows(c, "sams_connectorassessments?$select=sams_connectorassessmentid,_sams_usecaseid_assessment_value,_sams_connectorid_assessment_value,sams_planprotocol,sams_appliedincluded,sams_casedecision,sams_casedecisionon,sams_casedecisionconditions,sams_casedecisionrevision")
         self.connectors = {row["sams_connectorid"]: row["sams_name"] for row in all_rows(c, "sams_connectors?$select=sams_connectorid,sams_name")}
@@ -283,6 +304,9 @@ class Migration:
             focus = estimate.get("sams_benefitfocus") if estimate else None
             if focus != case.get("sams_forecastbenefitfocus"):
                 case_changes["sams_forecastbenefitfocus"] = focus
+            hours = usable_hours(case, estimate)
+            if hours != case.get("sams_forecasthourspermonth"):
+                case_changes["sams_forecasthourspermonth"] = hours
             quadrant = quadrant_for(case.get("sams_valuescore"), case.get("sams_feasibilityscore"))
             if quadrant != case.get("sams_valuequadrant"):
                 case_changes["sams_valuequadrant"] = quadrant
@@ -293,6 +317,10 @@ class Migration:
             if case_changes:
                 self.record("caseSummary", {"case": label, **{key.removeprefix("sams_"): value for key, value in case_changes.items()}})
                 self.write("PATCH", f"sams_usecases({case_id})", case_changes, "summary")
+            snapshot = snapshot_with_scores(case)
+            if snapshot is not None:
+                self.record("snapshot", {"case": label, "scores": [case.get("sams_valuescore"), case.get("sams_feasibilityscore")]})
+                self.write("PATCH", f"sams_usecases({case_id})", {"sams_assessmentinputsnapshot": snapshot}, "snapshot")
             for item in case_events(case, self.reviews, self.assessments, self.connectors, self.deliveries):
                 if item["key"] in self.events:
                     continue

@@ -35,6 +35,9 @@ const orNone = (value: string | null | undefined) => value?.trim() ? value : <sp
 function CasePane({ record }: { record: UseCaseRecord }) {
   const state = current(); const snapshot = state.snapshots[record.id];
   const tool = record.finalTool ?? record.recommendedTool;
+  // Finance's own estimate updates as soon as it saves; the case mirror follows when the coordinator next runs.
+  const estimate = state.financial.find(row => row.id === record.id);
+  const businessHours = estimate ? estimate.hoursOverride ?? record.hoursSavedPerMonth : record.forecastHoursPerMonth ?? null;
   const plans = state.connectorPlans.filter(plan => plan.useCaseId === record.id && plan.included);
   const connectorTone = (planId: string) => {
     const plan = plans.find(row => row.id === planId); const connector = plan && state.catalog.find(row => row.id === plan.connectorId);
@@ -63,7 +66,7 @@ function CasePane({ record }: { record: UseCaseRecord }) {
       <Fact icon="teams" label="Channel">{labelFor(CHANNEL_LABELS, record.usageChannel)}</Fact>
       <Fact icon="matrix" label="Build complexity">{labelFor(LEVEL_LABELS, record.complexity)}</Fact>
       <Fact icon="cash" label="Credit forecast"><span className="cw-inline">{record.estimatedMonthlyCredits === null ? <NotAvailable label="Unknown" tip={CREDITS_TIP} /> : count(record.estimatedMonthlyCredits)} / month{record.estimatedMonthlyCredits !== null && <span className={`cw-band cw-band--${bandTone(record.estimatedMonthlyCredits)}`}>{CREDIT_LABELS[creditBandFor(record.estimatedMonthlyCredits) ?? -1] ?? ''}</span>}</span>{record.creditDrivers && <small className="cw-sub">{record.creditDrivers}</small>}</Fact>
-      <Fact icon="clock" label="Usable hours saved">{record.hoursSavedPerMonth === null ? <NotAvailable label="Unknown" tip={HOURS_TIP} /> : `${count(record.hoursSavedPerMonth)} hours / month`}</Fact>
+      <Fact icon="clock" label="Usable hours saved">{record.hoursSavedPerMonth === null ? <NotAvailable label="Unknown" tip={HOURS_TIP} /> : `${count(record.hoursSavedPerMonth)} hours / month`}{businessHours !== null && businessHours !== record.hoursSavedPerMonth && <small className="cw-sub">Finance uses {count(businessHours)} hours / month in the business case.</small>}</Fact>
       <Fact icon="connector" label="Connectors">{plans.length ? <ul className="cw-connlist">{plans.map(plan => { const tone = connectorTone(plan.id); return <li key={plan.id} className={`cw-conn cw-conn--${tone.tone}`} title={tone.label}><Glyph name={tone.icon} /><span>{state.catalog.find(row => row.id === plan.connectorId)?.name ?? plan.targetSystem}</span></li>; })}</ul> : <span className="cw-muted">None selected</span>}</Fact>
     </dl>
   </div>;
@@ -72,7 +75,7 @@ function CasePane({ record }: { record: UseCaseRecord }) {
 function IntakeValue({ record, currency, hero, reviewed }: { record: UseCaseRecord; currency: string; hero: boolean; reviewed?: BusinessOutcome[] }) {
   const value = intakeValue(record);
   const roi = record.forecastRoiPercent;
-  const quadrant = quadrantFromValue(record.valueQuadrant) ?? quadrantFor(record.valueScore, record.feasibilityScore);
+  const quadrant = quadrantFor(record.valueScore, record.feasibilityScore) ?? quadrantFromValue(record.valueQuadrant);
   const benefits = record.intakeOutcomes.length ? record.intakeOutcomes : record.desiredOutcome?.trim() ? [record.desiredOutcome.trim()] : [];
   const metric = (icon: GlyphName, label: string, shown: ReactNode) => <div className="cw-metric"><span className="cw-fact__icon"><Glyph name={icon} /></span><span>{label}</span><strong>{shown}</strong></div>;
   const benefitTip = intakeBenefitTip(value.hoursMonth);

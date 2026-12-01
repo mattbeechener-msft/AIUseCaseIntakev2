@@ -32,6 +32,8 @@ PLATFORM_FIELDS = [
     "sams_recommendedtool", "sams_finaltool", "sams_estimatedmonthlycredits",
 ]
 SECURITY_FIELDS = ["sams_audience", "sams_sensitivity", "sams_datasources", "sams_capabilities", "sams_usagechannel", "sams_recommendedtool", "sams_finaltool"]
+# Manual score changes recalculate the value quadrant without being Solutioning inputs that reopen a review.
+SCORE_FIELDS = ["sams_valuescore", "sams_feasibilityscore"]
 PROPOSED_FINANCE_FIELDS = [
     "sams_cashsavedpermonth", "sams_hourlycostoverride", "sams_monthlylicensingcost",
     "sams_consumptioncostoverride", "sams_consumptionreviewed", "sams_projectcostforecast",
@@ -179,7 +181,7 @@ def enrollment():
 
 def input_change(kind):
     if kind == "platform-input":
-        result = base(kind, "sams_usecase", 3, ",".join(PLATFORM_FIELDS))
+        result = base(kind, "sams_usecase", 3, ",".join(PLATFORM_FIELDS + SCORE_FIELDS))
         result["actions"] = chain({
             "Get_case": get("sams_usecases", "@triggerBody()?['sams_usecaseid']"),
             "Recalculate_enrolled_case": truth(f"not(empty({CASE}?['sams_assessmentcycle']))", {
@@ -449,6 +451,8 @@ def coordinator(journey_version=JOURNEY_VERSION):
             "sams_assessmentstate": "@outputs('Overall_state')", "sams_assessmentinputsnapshot": "@string(outputs('Current_input_snapshot'))",
             "sams_assessmentcompletedon": f"@if(equals(outputs('Overall_state'),{B+4}),{DECISION}?['sams_reviewedon'],null)",
             "sams_assessmenterror": None,
+            # Cases still on the earlier review process have no Finance hours adjustment, so lists use Solutioning's hours.
+            "sams_forecasthourspermonth": f"@{CASE}?['sams_hourssavedpermonth']",
         }),
     })
     result["actions"] = {

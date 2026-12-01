@@ -63,13 +63,14 @@ const record = (values: Partial<UseCaseRecord>): UseCaseRecord => ({
   ...values,
 } as unknown as UseCaseRecord);
 
-test('list rows derive band from the forecast and quadrant from scores when not stored', () => {
+test('list rows derive band from the forecast and quadrant from the scores, falling back to the stored quadrant', () => {
   const row = toListRow(record({}));
   assert.equal(row.band, 'Medium');
   assert.equal(row.quadrant, 'strategic');
   assert.deepEqual(row.connectors, ['SharePoint', 'Office 365 Outlook']);
   assert.equal(row.department, 'Finance');
-  assert.equal(toListRow(record({ valueQuadrant: 726410000 })).quadrant, 'high-roi');
+  assert.equal(toListRow(record({ valueQuadrant: 726410000 })).quadrant, 'strategic', 'a manual score change shows before the stored mirror catches up');
+  assert.equal(toListRow(record({ valueScore: null, valueQuadrant: 726410000 })).quadrant, 'high-roi');
   assert.equal(toListRow(record({ valueScore: null })).quadrant, null);
 });
 

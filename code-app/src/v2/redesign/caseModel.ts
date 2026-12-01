@@ -14,14 +14,14 @@ export const STEP_TITLES: Record<AssessmentDomain, { title: string; hint: string
     { title: 'Problem & owner', hint: 'Agree the business problem, desired outcome and accountable owner.' },
     { title: 'Systems & connectors', hint: 'Confirm what the solution touches and flag anything that needs a Security decision.' },
     { title: 'Tool & credit forecast', hint: 'Confirm the recommended tool and the monthly credit forecast.' },
-    { title: 'Benefit baseline & hand-off', hint: 'Confirm usable team hours, then record the Solutioning outcome to send the case on.' },
+    { title: 'Benefit baseline & hand-off', hint: 'Confirm usable team hours and the value and feasibility scores, then record the Solutioning outcome to send the case on.' },
   ],
   security: [
     { title: 'Data & connectors', hint: 'Check the data involved and decide each connector that needs review.' },
     { title: 'Controls & outcome', hint: 'Record the required controls and the Security outcome.' },
   ],
   finance: [
-    { title: 'Benefits', hint: 'Confirm hours, employee cost and any cash benefit, and the qualitative benefits beside them.' },
+    { title: 'Benefits', hint: 'Confirm hours (or adjust them for the business case), employee cost and any cash benefit, and the qualitative benefits beside them.' },
     { title: 'Running costs', hint: 'Confirm the credit forecast and price, licensing and other monthly costs.' },
     { title: 'Investment & recommendation', hint: 'Confirm the one-time investment, review the business case and record the Finance recommendation.' },
   ],
@@ -34,18 +34,18 @@ export const STEP_TODO: Record<AssessmentDomain, string[][]> = {
     ['Read the problem, desired outcome and current process.', 'Confirm the accountable business owner with the requester.'],
     ['Check each connector the case needs; add any that are missing and remove any that are not needed.', 'Where Security is Off, decide each highlighted connector yourself.'],
     ['Confirm the recommended Microsoft tool.', 'Confirm or correct the monthly credit forecast and explain the assumptions.'],
-    ['Confirm usable team hours per month and the evidence behind them.', 'Choose the Solutioning outcome and add your review notes.', 'Select Complete & send to reviews.'],
+    ['Confirm usable team hours per month and the evidence behind them.', 'Check the value and feasibility scores; change them, with a reason, if the review shows otherwise.', 'Choose the Solutioning outcome and add your review notes.', 'Select Complete & send to reviews.'],
   ],
   security: [
     ['Check the audience, sensitivity and data sources.', 'Decide every connector marked Action needed (Decide for this case).'],
     ['Record the required controls.', 'Choose the Security outcome and add your review notes.', 'Select Complete Security review.'],
   ],
   finance: [
-    ['Confirm the employee cost per hour and any separate cash benefit.', 'Approve, decline, edit or add the qualitative benefits. Each is approved unless you decline it.'],
+    ['Confirm the usable hours, or adjust them for the business case with a reason.', 'Confirm the employee cost per hour and any separate cash benefit.', 'Approve, decline, edit or add the qualitative benefits. Each is approved unless you decline it.'],
     ['Confirm the credit forecast, or override it with a reason.', 'Confirm licensing and other monthly costs, then tick that the consumption basis is reviewed.'],
     ['Confirm the one-time project investment.', 'Review the business case, choose the Finance recommendation and add your notes.', 'Select Complete Finance review.'],
   ],
-  decision: [['Check every review outcome, condition and blocker.', 'Choose the final decision and write the message to the requester.', 'Select Record decision.']],
+  decision: [['Check every review outcome, condition and blocker.', 'Confirm the value and feasibility scores; change them, with a reason, if needed.', 'Choose the final decision and write the message to the requester.', 'Select Record decision.']],
 };
 
 export function included(snapshot: AssessmentSnapshot, domain: AssessmentDomain) {

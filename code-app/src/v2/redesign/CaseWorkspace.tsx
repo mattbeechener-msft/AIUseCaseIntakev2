@@ -6,7 +6,7 @@ import type { DomainAccess } from '../access';
 import { decisionLabels, decisionLocked, finalDecisionBlockers, finalDecisionLabels, rejectedRequest, reviewDecisions, reviewForDisplay, updatePending, type AssessmentDomain, type AssessmentSnapshot, type DomainReview, type ReviewState } from '../assessmentModel';
 import { CaseConnectors } from '../ConnectorWorkspace';
 import { FinanceReviewStep } from '../FinanceReview';
-import { PlatformInputs, SecurityControls } from '../GuidedReview';
+import { PlatformInputs, ScoreInputs, SecurityControls } from '../GuidedReview';
 import { connectorChecks } from '../connectorPolicy';
 import { DELIVERY, setDeliveryStatus } from '../guidedData';
 import { Glyph, type GlyphName } from '../Icons';
@@ -230,7 +230,8 @@ function StageWork({ record, domain, review, snapshot, editable, configuration, 
     if (domain === 'platform') {
       if (step === 0) return <section className="guided-context"><div className="guided-fields"><Info label="Problem to solve" value={record.problemStatement} /><Info label="Desired outcome" value={record.desiredOutcome} /><Info label="Business contact" value={record.submitterEmail} /><Info label="Current process" value={record.currentProcess} /></div><p className="guided-hint">Confirm the accountable business owner with the requester. Use Needs information if the problem, owner or outcome is unclear.</p></section>;
       if (step === 1) return connectors('platform');
-      return <PlatformInputs key={`${record.id}-${step}`} record={record} baseline={step === 3} disabled={disabled} dirtyChanged={content} refreshed={refreshed} />;
+      const inputs = <PlatformInputs key={`${record.id}-${step}`} record={record} baseline={step === 3} disabled={disabled} dirtyChanged={content} refreshed={refreshed} />;
+      return step === 3 ? <>{inputs}<ScoreInputs key={`${record.id}-scores-${record.valueScore}-${record.feasibilityScore}`} record={record} stage="platform" disabled={disabled} dirtyChanged={content} refreshed={refreshed} /></> : inputs;
     }
     if (domain === 'security') return step === 0 ? <>
       <section className="guided-context"><h3><Glyph name="security" />Information handling & access</h3><div className="cw-factrow"><Info label="Audience" value={labelFor(AUDIENCE_LABELS, record.audience)} /><Info label="Sensitivity" value={labelFor(SENSITIVITY_LABELS, record.sensitivity)} /><Info label="Channel" value={labelFor(CHANNEL_LABELS, record.usageChannel)} /></div><Tags title="Submitted data sources" tags={labelsFor(DATA_SOURCE_LABELS, record.dataSources)} /></section>
@@ -238,7 +239,7 @@ function StageWork({ record, domain, review, snapshot, editable, configuration, 
     </> : <SecurityControls key={record.id} record={record} disabled={disabled} dirtyChanged={content} valueRef={controls} />;
     if (domain === 'finance') return step < 2 ? <FinanceReviewStep record={record} index={step} canRead={access.financeRead} disabled={disabled} dirtyChanged={content} refreshed={refreshed} />
       : <><FinanceReviewStep record={record} index={2} canRead={access.financeRead} disabled={disabled} dirtyChanged={content} refreshed={refreshed} /><FinanceReviewStep record={record} index={3} canRead={access.financeRead} disabled={disabled} dirtyChanged={content} refreshed={refreshed} /></>;
-    return <DecisionSummary record={record} snapshot={snapshot} />;
+    return <><DecisionSummary record={record} snapshot={snapshot} /><ScoreInputs key={`${record.id}-scores-${record.valueScore}-${record.feasibilityScore}`} record={record} stage="decision" disabled={disabled} dirtyChanged={content} refreshed={refreshed} /></>;
   }
   async function run(kind: SaveKind, question = '') {
     setBusy(true); setError(''); setBusyKind(kind);

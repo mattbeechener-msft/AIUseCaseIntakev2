@@ -1280,6 +1280,13 @@
           "x-ms-schema-name": "sams_hourlycostoverride_Base",
           "x-ms-read-only": true
         },
+        "sams_forecasthourspermonth": {
+          "type": "string",
+          "title": "Forecast Usable Hours per Month",
+          "x-ms-dataverse-attribute": "sams_forecasthourspermonth",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "sams_ForecastHoursPerMonth"
+        },
         "sams_hourssavedpermonth": {
           "type": "string",
           "title": "Hours Saved per Month",
@@ -1575,6 +1582,14 @@
           "x-ms-dataverse-type": "MemoType",
           "x-ms-schema-name": "sams_PublicReviewConditions",
           "maxLength": 16000
+        },
+        "sams_scorereason": {
+          "type": "string",
+          "title": "Score Change Reason",
+          "x-ms-dataverse-attribute": "sams_scorereason",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "sams_ScoreReason",
+          "maxLength": 2000
         },
         "sams_rationale": {
           "type": "string",

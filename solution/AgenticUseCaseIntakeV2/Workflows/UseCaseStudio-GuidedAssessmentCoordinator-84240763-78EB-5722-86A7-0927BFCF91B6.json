@@ -530,7 +530,7 @@
                     },
                     "parameters": {
                       "entityName": "sams_financeestimates",
-                      "$select": "sams_financeestimateid,_sams_usecaseid_value,sams_authoritativecase,sams_cashsavedpermonth,sams_hourlycostoverride,sams_monthlylicensingcost,sams_consumptioncostoverride,sams_consumptionreviewed,sams_projectcostforecast,sams_othermonthlycost,sams_benefitfocus,sams_costtemplate,_transactioncurrencyid_value,sams_useplatformcredits,sams_creditsmonthlyoverride,sams_creditoverridereason",
+                      "$select": "sams_financeestimateid,_sams_usecaseid_value,sams_authoritativecase,sams_cashsavedpermonth,sams_hourlycostoverride,sams_monthlylicensingcost,sams_consumptioncostoverride,sams_consumptionreviewed,sams_projectcostforecast,sams_othermonthlycost,sams_benefitfocus,sams_costtemplate,_transactioncurrencyid_value,sams_useplatformcredits,sams_creditsmonthlyoverride,sams_creditoverridereason,sams_hoursoverride,sams_hoursoverridereason",
                       "$filter": "sams_authoritativecase eq '@{body('Get_case')?['sams_usecaseid']}'"
                     },
                     "authentication": "@parameters('$authentication')"
@@ -1743,7 +1743,7 @@
                   "type": "Compose",
                   "inputs": {
                     "hours": {
-                      "hours": "@body('Get_case')?['sams_hourssavedpermonth']",
+                      "hours": "@coalesce(outputs('Financial_estimate')?['sams_hoursoverride'],body('Get_case')?['sams_hourssavedpermonth'])",
                       "hourly": "@coalesce(outputs('Financial_estimate')?['sams_hourlycostoverride'],outputs('Finance_defaults')?['sams_hourlycost'])",
                       "cash": "@outputs('Financial_estimate')?['sams_cashsavedpermonth']",
                       "focus": "@outputs('Financial_estimate')?['sams_benefitfocus']"
@@ -1773,7 +1773,7 @@
                   "type": "Compose",
                   "inputs": {
                     "hours": {
-                      "hours": "@body('Get_case')?['sams_hourssavedpermonth']",
+                      "hours": "@coalesce(outputs('Financial_estimate')?['sams_hoursoverride'],body('Get_case')?['sams_hourssavedpermonth'])",
                       "hourlyOverride": "@outputs('Financial_estimate')?['sams_hourlycostoverride']",
                       "cash": "@outputs('Financial_estimate')?['sams_cashsavedpermonth']",
                       "focus": "@outputs('Financial_estimate')?['sams_benefitfocus']"
@@ -1813,7 +1813,9 @@
                     "financeCosts": "@string(outputs('Finance_change_inputs')?['costs'])",
                     "financeProject": "@string(outputs('Financial_inputs')?['project'])",
                     "securityPlans": "@string(variables('PlanPolicyInputs'))",
-                    "outcomes": "@if(empty(body('Get_case')?['sams_intakeoutcomes']),coalesce(body('Get_case')?['sams_desiredoutcome'],''),body('Get_case')?['sams_intakeoutcomes'])"
+                    "outcomes": "@if(empty(body('Get_case')?['sams_intakeoutcomes']),coalesce(body('Get_case')?['sams_desiredoutcome'],''),body('Get_case')?['sams_intakeoutcomes'])",
+                    "financeHoursOverride": "@if(equals(outputs('Financial_estimate')?['sams_hoursoverride'],null),'',string(outputs('Financial_estimate')?['sams_hoursoverride']))",
+                    "scores": "@string(createArray(body('Get_case')?['sams_valuescore'],body('Get_case')?['sams_feasibilityscore']))"
                   },
                   "runAfter": {
                     "Finance_change_inputs": [
@@ -3456,6 +3458,109 @@
                     ]
                   }
                 },
+                "Record_value_activity": {
+                  "type": "Scope",
+                  "actions": {
+                    "Finance_hours_revised": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@and(not(variables('NewCycle')),equals(outputs('Previous_input_snapshot')?['v'],2),not(equals(coalesce(outputs('Previous_input_snapshot')?['financeHoursOverride'],''),outputs('Current_input_snapshot')?['financeHoursOverride'])))",
+                          true
+                        ]
+                      },
+                      "actions": {
+                        "Write_finance_hours_revision": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "connectionName": "shared_commondataserviceforapps",
+                              "connectionReferenceName": "shared_commondataserviceforapps",
+                              "operationId": "CreateRecord"
+                            },
+                            "parameters": {
+                              "entityName": "sams_caseevents",
+                              "item/sams_name": "@concat(coalesce(body('Get_case')?['sams_usecasenumber'],'Use case'),' / hours')",
+                              "item/sams_eventkey": "@concat(body('Get_case')?['sams_usecaseid'],':financeHoursOverride:',coalesce(outputs('Previous_input_snapshot')?['financeHoursOverride'],''),'>',outputs('Current_input_snapshot')?['financeHoursOverride'],':',formatDateTime(utcNow(),'yyyyMMddHH'))",
+                              "item/sams_kind": 726410006,
+                              "item/sams_team": 726410001,
+                              "item/sams_title": "@if(empty(outputs('Current_input_snapshot')?['financeHoursOverride']),'Finance removed its hours adjustment; the business case uses the Solutioning estimate',concat('Finance adjusted the usable hours to ',outputs('Current_input_snapshot')?['financeHoursOverride'],' / month'))",
+                              "item/sams_detail": "@take(concat('Solutioning estimate: ',if(equals(body('Get_case')?['sams_hourssavedpermonth'],null),'unknown',formatNumber(body('Get_case')?['sams_hourssavedpermonth'],'#,##0')),' hours / month. ',trim(coalesce(outputs('Financial_estimate')?['sams_hoursoverridereason'],''))),4000)",
+                              "item/sams_occurredon": "@utcNow()",
+                              "item/sams_sourceid": "@body('Get_case')?['sams_usecaseid']",
+                              "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',body('Get_case')?['sams_usecaseid'],')')"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "none"
+                            }
+                          },
+                          "runAfter": {}
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {}
+                    },
+                    "Scores_revised": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@and(not(variables('NewCycle')),equals(outputs('Previous_input_snapshot')?['v'],2),not(equals(outputs('Previous_input_snapshot')?['scores'],null)),not(equals(outputs('Previous_input_snapshot')?['scores'],outputs('Current_input_snapshot')?['scores'])))",
+                          true
+                        ]
+                      },
+                      "actions": {
+                        "Write_score_revision": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "connectionName": "shared_commondataserviceforapps",
+                              "connectionReferenceName": "shared_commondataserviceforapps",
+                              "operationId": "CreateRecord"
+                            },
+                            "parameters": {
+                              "entityName": "sams_caseevents",
+                              "item/sams_name": "@concat(coalesce(body('Get_case')?['sams_usecasenumber'],'Use case'),' / scores')",
+                              "item/sams_eventkey": "@concat(body('Get_case')?['sams_usecaseid'],':scores:',coalesce(outputs('Previous_input_snapshot')?['scores'],''),'>',outputs('Current_input_snapshot')?['scores'],':',formatDateTime(utcNow(),'yyyyMMddHH'))",
+                              "item/sams_kind": 726410010,
+                              "item/sams_team": 726410000,
+                              "item/sams_title": "@concat('Solutioning set the scores to ',concat('value ',if(equals(json(outputs('Current_input_snapshot')?['scores'])[0],null),'not set',string(json(outputs('Current_input_snapshot')?['scores'])[0])),' and feasibility ',if(equals(json(outputs('Current_input_snapshot')?['scores'])[1],null),'not set',string(json(outputs('Current_input_snapshot')?['scores'])[1]))))",
+                              "item/sams_detail": "@take(concat('Was ',concat('value ',if(equals(json(outputs('Previous_input_snapshot')?['scores'])[0],null),'not set',string(json(outputs('Previous_input_snapshot')?['scores'])[0])),' and feasibility ',if(equals(json(outputs('Previous_input_snapshot')?['scores'])[1],null),'not set',string(json(outputs('Previous_input_snapshot')?['scores'])[1]))),'. ',trim(coalesce(body('Get_case')?['sams_scorereason'],''))),4000)",
+                              "item/sams_occurredon": "@utcNow()",
+                              "item/sams_sourceid": "@body('Get_case')?['sams_usecaseid']",
+                              "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',body('Get_case')?['sams_usecaseid'],')')"
+                            },
+                            "authentication": "@parameters('$authentication')",
+                            "retryPolicy": {
+                              "type": "none"
+                            }
+                          },
+                          "runAfter": {}
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Finance_hours_revised": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Record_forecast_activity": [
+                      "Succeeded",
+                      "Failed",
+                      "TimedOut",
+                      "Skipped"
+                    ]
+                  }
+                },
                 "Write_authoritative_summary": {
                   "type": "OpenApiConnection",
                   "inputs": {
@@ -3486,6 +3591,7 @@
                       "item/sams_assessmentinputsnapshot": "@string(outputs('Current_input_snapshot'))",
                       "item/sams_assessmentcompletedon": "@if(equals(outputs('Overall_state'),726410004),outputs('Decision_review')?['sams_reviewedon'],null)",
                       "item/sams_assessmenterror": null,
+                      "item/sams_forecasthourspermonth": "@outputs('Financial_inputs')?['hours']?['hours']",
                       "item/sams_forecastroipercent": "@outputs('Forecast_roi')",
                       "item/sams_forecastannualbenefit": "@outputs('Forecast_annual_benefit')",
                       "item/sams_forecastcashroipercent": "@outputs('Forecast_cash_roi')",
@@ -3500,7 +3606,7 @@
                     "authentication": "@parameters('$authentication')"
                   },
                   "runAfter": {
-                    "Record_forecast_activity": [
+                    "Record_value_activity": [
                       "Succeeded",
                       "Failed",
                       "TimedOut",

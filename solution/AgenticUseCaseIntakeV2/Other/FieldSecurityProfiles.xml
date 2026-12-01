@@ -1034,6 +1034,14 @@
         <CanCreate>4</CanCreate>
         <CanReadUnmasked>0</CanReadUnmasked>
       </FieldPermission>
+      <FieldPermission>
+        <EntityName>sams_usecase</EntityName>
+        <AttributeName>sams_forecasthourspermonth</AttributeName>
+        <CanRead>4</CanRead>
+        <CanUpdate>4</CanUpdate>
+        <CanCreate>4</CanCreate>
+        <CanReadUnmasked>0</CanReadUnmasked>
+      </FieldPermission>
     </FieldPermissions>
   </FieldSecurityProfile>
   <FieldSecurityProfile name="Use Case Studio Connector Policy Editor" description="Use Case Studio domain column policy. Assignment is additive; table and record privileges still apply." fieldsecurityprofileid="{7804a3db-e7ec-5b2c-b9ea-65794dbeacb6}">
@@ -2197,6 +2205,14 @@
       <FieldPermission>
         <EntityName>sams_usecase</EntityName>
         <AttributeName>sams_forecastcashroipercent</AttributeName>
+        <CanRead>4</CanRead>
+        <CanUpdate>0</CanUpdate>
+        <CanCreate>0</CanCreate>
+        <CanReadUnmasked>0</CanReadUnmasked>
+      </FieldPermission>
+      <FieldPermission>
+        <EntityName>sams_usecase</EntityName>
+        <AttributeName>sams_forecasthourspermonth</AttributeName>
         <CanRead>4</CanRead>
         <CanUpdate>0</CanUpdate>
         <CanCreate>0</CanCreate>

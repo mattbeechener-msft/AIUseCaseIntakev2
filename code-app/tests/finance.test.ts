@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { forecast, portfolio, measured, realizedPortfolio, validateActual, years, lastClosedMonth, currentMonth, acceptedOutcomes, benefitFocus, benefitWrites, DEFAULT_EVIDENCE, DEFAULT_MEASURE, type BusinessOutcome, type FinancialCase, type OrganizationRates } from '../src/v2/finance.ts';
+import { forecast, portfolio, measured, realizedPortfolio, validateActual, years, lastClosedMonth, currentMonth, acceptedOutcomes, benefitFocus, benefitWrites, DEFAULT_EVIDENCE, DEFAULT_MEASURE, hoursAdjustmentProblem, usableHours, type BusinessOutcome, type FinancialCase, type OrganizationRates } from '../src/v2/finance.ts';
 import { LICENSING_HELP, NO_CASH_TIP, PAYBACK_NOT_REACHED, actualsTip, caseTip, cashRoiTip, paybackTip, portfolioTip, realizedTip } from '../src/v2/unavailableTips.ts';
 import { baseCurrency, defaultCreditPrice } from '../src/v2/currencyDefaults.ts';
 
@@ -20,6 +20,24 @@ test('Base preserves entered usable hours and separates annual capacity from cas
   assert.equal(result.benefit, 73200); assert.equal(result.project, 15000); assert.equal(result.operating, 4800);
   assert.equal(result.cost, 19800); assert.equal(result.net, 53400); close(result.roi, 53400 / 19800);
   close(result.payback, 15000 / 5700);
+});
+test('Finance adjusted hours drive the business case; blank keeps the Solutioning estimate', () => {
+  const adjusted = { ...sample(), hoursOverride: 40, hoursOverrideReason: 'Pilot timings' };
+  assert.equal(usableHours(adjusted), 40);
+  assert.equal(usableHours({ ...adjusted, hoursOverride: 0 }), 0, 'zero is a real adjustment, not blank');
+  assert.equal(usableHours({ ...adjusted, hoursOverride: null }), 80);
+  assert.equal(usableHours(sample()), 80);
+  const result = forecast(adjusted, rates());
+  assert.equal(result.hours, 480); assert.equal(result.benefit, 37200); close(result.roi, (37200 - 19800) / 19800);
+  assert.equal(benefitFocus({ hoursMonthly: 0, cashMonthly: 0, hoursOverride: 10 }, [{ id: '1', useCaseId: 'permit', name: 'Faster', baselineTarget: '', latest: '', ownerEvidence: '', status: 'approved', origin: 'intake' }]), 'mixed');
+});
+test('A Finance hours adjustment needs whole hours and a reason', () => {
+  assert.equal(hoursAdjustmentProblem(null, ''), '');
+  assert.equal(hoursAdjustmentProblem(undefined, undefined), '');
+  assert.equal(hoursAdjustmentProblem(120, 'Pilot timings'), '');
+  assert.match(hoursAdjustmentProblem(120, '  '), /reason/);
+  assert.match(hoursAdjustmentProblem(12.5, 'Pilot timings'), /whole/);
+  assert.match(hoursAdjustmentProblem(-1, 'Pilot timings'), /whole/);
 });
 test('Cash ROI applies only when there is a cash benefit: a time-only case has none, not -100%', () => {
   close(forecast(sample(), rates()).cashRoi, (1200 - 19800) / 19800);

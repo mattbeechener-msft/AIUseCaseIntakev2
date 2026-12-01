@@ -8,7 +8,8 @@ import { BASE, decisionLabels, decisionLocked, reviewStateLabels } from './asses
 import { inReviewQueue, newestCaseFirst, reviewQueueSummary, reviewQueueViews, type ReviewQueueView, type ReviewTone } from './caseViews';
 import { Glyph } from './Icons';
 import { Numeric } from './ValueWorkspace';
-import { savePlatformBaseline, savePlatformForecast, saveSecurityControls } from './guidedData';
+import { savePlatformBaseline, savePlatformForecast, savePlatformScores, saveSecurityControls } from './guidedData';
+import { FEASIBILITY_SCORE_LABELS, priorityFor, QUADRANT_HINTS, QUADRANT_LABELS, quadrantFor, SCORE_OPTIONS, scoreChangeProblem, VALUE_SCORE_LABELS } from './redesign/quadrant';
 import { connectorChecks } from './connectorPolicy';
 import { current, revision, subscribe } from './workspaceStore';
 import { CaseWorkspace } from './redesign/CaseWorkspace';
@@ -50,6 +51,48 @@ export function PlatformInputs({ record, baseline, disabled, dirtyChanged, refre
       <Numeric label={baseline ? 'Usable team hours per month' : 'Forecast monthly credits'} value={amount} change={value => { setAmount(value); mark(); }} hint={baseline ? 'Net usable hours across the team. Finance values these once; they are not automatically cash savings.' : 'This becomes the Finance default unless Finance explicitly overrides it. Zero is a valid estimate; blank means unknown.'} />
       <label className="guided-wide">{baseline ? 'Benefit assumptions and evidence' : 'Tool recommendation and credit assumptions'}<textarea required rows={3} value={notes} onChange={event => { setNotes(event.target.value); mark(); }} /></label>
     </div>{!disabled && !embedded && <button className="btn primary" type="submit"><Glyph name={baseline ? 'clock' : 'platform'} />{busy ? 'Saving...' : baseline ? 'Save benefit baseline' : 'Save Solutioning analysis'}</button>}</fieldset>
+    {error && <p className="guided-error" role="alert">{error}</p>}
+  </form>;
+}
+
+/** Solutioning's value and feasibility scores (proposed by the intake agent). Priority = value × feasibility. */
+export function ScoreInputs({ record, stage, disabled, dirtyChanged, refreshed }: { record: UseCaseRecord; stage: 'platform' | 'decision'; disabled: boolean; dirtyChanged: (value: boolean) => void; refreshed: () => Promise<void> }) {
+  const [value, setValue] = useState(record.valueScore);
+  const [feasibility, setFeasibility] = useState(record.feasibilityScore);
+  const [reason, setReason] = useState('');
+  const changed = value !== record.valueScore || feasibility !== record.feasibilityScore;
+  useDirtyReport(changed, dirtyChanged);
+  const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  async function persist() {
+    if (!changed) return;
+    const problem = scoreChangeProblem(value, feasibility, reason);
+    if (problem) throw new Error(problem);
+    await savePlatformScores(record.id, value, feasibility, reason);
+    setReason(''); await refreshed();
+  }
+  const embedded = useStepSaver(`${stage}-scores`, changed && !disabled, persist);
+  async function submit(event: FormEvent) {
+    event.preventDefault(); setBusy(true); setError('');
+    try { await persist(); }
+    catch (failure) { setError(failure instanceof Error ? failure.message : 'The scores could not be saved.'); }
+    finally { setBusy(false); }
+  }
+  const priority = priorityFor(value, feasibility);
+  const quadrant = quadrantFor(value, feasibility);
+  const pick = (label: string, current: number | null, labels: Record<number, string>, set: (next: number | null) => void, hint: string) => <label>{label}<select value={current ?? ''} onChange={event => { set(event.target.value ? Number(event.target.value) : null); setError(''); }}><option value="">Not scored</option>{SCORE_OPTIONS.map(option => <option key={option} value={option}>{option} – {labels[option]}</option>)}</select><small>{hint}</small></label>;
+  return <form className="guided-context" onSubmit={event => void submit(event)} aria-label="Value and feasibility scores">
+    <h3><Glyph name="matrix" />Value and feasibility scores</h3>
+    <p className="guided-hint">The intake agent proposes these. Change them if your review shows otherwise: they place the case on the value × feasibility matrix and set its priority.</p>
+    <fieldset disabled={disabled || busy}>
+      <div className="guided-fields">
+        {pick('Value score', value, VALUE_SCORE_LABELS, setValue, 'How much the idea is worth to the organization.')}
+        {pick('Feasibility score', feasibility, FEASIBILITY_SCORE_LABELS, setFeasibility, 'How easy it is to build and run safely.')}
+      </div>
+      <div className="guided-metrics compact"><span><strong>{priority ?? '—'}</strong> priority (value × feasibility, out of 25)</span><span title={quadrant ? QUADRANT_HINTS[quadrant] : undefined}><strong>{quadrant ? QUADRANT_LABELS[quadrant] : 'Not scored'}</strong> on the matrix</span></div>
+      {changed && <label className="guided-wide">Reason for changing the scores<textarea required rows={2} maxLength={2000} value={reason} placeholder="e.g. Needs a new integration with the claims system, so feasibility is lower" onChange={event => { setReason(event.target.value); setError(''); }} /></label>}
+      {!changed && record.scoreReason && <p className="guided-hint">Last changed because: {record.scoreReason}</p>}
+      {!disabled && !embedded && changed && <button className="btn primary" type="submit"><Glyph name="check" />{busy ? 'Saving...' : 'Save scores'}</button>}
+    </fieldset>
     {error && <p className="guided-error" role="alert">{error}</p>}
   </form>;
 }

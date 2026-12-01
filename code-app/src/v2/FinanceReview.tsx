@@ -3,7 +3,7 @@ import type { UseCaseRecord } from '../domain';
 import { Glyph } from './Icons';
 import { Numeric } from './ValueWorkspace';
 import { formatMoney as money, formatFinancialCount as count, formatUnitPrice } from '../components/viewUtils';
-import { acceptedOutcomes, benefitFocus, DEFAULT_MEASURE, forecast, missingInputs, type BusinessOutcome, type FinancialCase } from './finance';
+import { acceptedOutcomes, benefitFocus, DEFAULT_MEASURE, forecast, hoursAdjustmentProblem, missingInputs, type BusinessOutcome, type FinancialCase } from './finance';
 import { saveFinancialCase } from './guidedData';
 import { creditAnalysis } from './creditDefaults';
 import { current } from './workspaceStore';
@@ -31,6 +31,7 @@ export function FinancialSummary({ record }: { record: UseCaseRecord }) {
       <div><span>First-year ROI</span><strong><PercentValue value={value.roi} tip={tip} /></strong><small>{value.payback === null ? <NotAvailable label="Payback not available" tip={paybackTip(adjusted, state.rates)} /> : `${value.payback.toFixed(1)} months payback`}</small></div>
     </div>
     {!value.complete && <p className="guided-notice">Cost, net value and ROI need: {missing.join('; ')}. Missing inputs are never treated as zero.</p>}
+    {item.hoursOverride !== null && item.hoursOverride !== undefined && <p className="guided-hint">Uses Finance's {count(item.hoursOverride)} usable hours a month (Solutioning estimated {count(item.hoursMonthly)}). {item.hoursOverrideReason}</p>}
     <p className="guided-hint">Usable hours are valued once. Capacity value is not a payroll saving. Customer satisfaction, accessibility and other outcomes are not automatically converted into money.</p>
     <h4 className="section-title"><Glyph name="outcome" />Qualitative benefits</h4>
     <p className="guided-hint">Benefits outside the financial ROI, as Finance accepted them on the Benefits step. They are tracked but never monetized.</p>
@@ -83,11 +84,14 @@ function FinanceInputs({ record, index, disabled, dirtyChanged, refreshed }: { r
   const [manualCredits, setManualCredits] = useState(!!state.creditOverrides[record.id]);
   const [creditValue, setCreditValue] = useState<number | null>(state.creditOverrides[record.id]?.credits ?? record.estimatedMonthlyCredits);
   const [creditReason, setCreditReason] = useState(state.creditOverrides[record.id]?.reason ?? '');
+  const [manualHours, setManualHours] = useState(initial?.hoursOverride !== null && initial?.hoursOverride !== undefined);
+  const [hoursValue, setHoursValue] = useState<number | null>(initial?.hoursOverride ?? record.hoursSavedPerMonth);
+  const [hoursReason, setHoursReason] = useState(initial?.hoursOverrideReason ?? '');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   // Unsaved state is the difference from the last saved values, so undoing an edit clears it.
-  const values = JSON.stringify([draft, manualCredits, creditValue, creditReason]);
+  const values = JSON.stringify([draft, manualCredits, creditValue, creditReason, manualHours, hoursValue, hoursReason]);
   const [saved, setSaved] = useState(values);
   const changed = values !== saved;
   useDirtyReport(changed, dirtyChanged);
@@ -99,8 +103,14 @@ function FinanceInputs({ record, index, disabled, dirtyChanged, refreshed }: { r
     if (index === 1 && manualCredits && creditValue === null) throw new Error('Enter a Finance credit forecast or choose the Solutioning default.');
     if (index === 1 && manualCredits && !creditReason.trim()) throw new Error('Give the reason for the Finance credit override.');
     const override = manualCredits && creditValue !== null ? { credits: creditValue, reason: creditReason } : null;
+    const hours = { hoursOverride: manualHours ? hoursValue : null, hoursOverrideReason: manualHours ? hoursReason : '' };
+    if (index === 0) {
+      if (manualHours && hoursValue === null) throw new Error('Enter Finance\'s usable hours a month, or choose the Solutioning estimate.');
+      const problem = hoursAdjustmentProblem(hours.hoursOverride, hours.hoursOverrideReason);
+      if (problem) throw new Error(problem);
+    }
     // On Benefits, saving approves every benefit Finance did not decline, and the benefit focus follows what was accepted.
-    const next = index === 0 ? { ...draft, focus: benefitFocus(draft, draft.outcomes), focusConfirmed: true } : draft;
+    const next = index === 0 ? { ...draft, ...hours, focus: benefitFocus({ ...draft, ...hours }, draft.outcomes), focusConfirmed: true } : draft;
     await saveFinancialCase({ ...next, creditsMonthly: index === 1 ? credits : draft.creditsMonthly }, rates, undefined, index === 1 ? { override } : undefined, index === 0 ? initial?.outcomes ?? [] : undefined);
     setSaved(values); await refreshed(); setMessage('Finance assumptions saved in Dataverse.');
   }
@@ -125,7 +135,9 @@ function FinanceInputs({ record, index, disabled, dirtyChanged, refreshed }: { r
     <fieldset disabled={disabled || busy}>
       {index === 0 ? <>
         <h3><Glyph name="clock" />Time and cash benefits</h3>
-        <div className="guided-metrics compact"><span><strong>{count(record.hoursSavedPerMonth)}</strong> usable team hours / month from Solutioning</span>        <span><strong><MoneyValue value={draft.hourlyOverride ?? rates.hourlyRate} currency={rates.currency} tip={HOURLY_TIP} /></strong> effective employee cost / hour</span></div>
+        <div className="guided-metrics compact"><span><strong>{count(record.hoursSavedPerMonth)}</strong> usable team hours / month from Solutioning</span>{manualHours && <span><strong>{count(hoursValue)}</strong> usable hours / month in the business case (Finance)</span>}        <span><strong><MoneyValue value={draft.hourlyOverride ?? rates.hourlyRate} currency={rates.currency} tip={HOURLY_TIP} /></strong> effective employee cost / hour</span></div>
+        <label className="guided-check"><input type="checkbox" checked={!manualHours} onChange={event => { setManualHours(!event.target.checked); if (!event.target.checked && hoursValue === null) setHoursValue(record.hoursSavedPerMonth); setMessage(''); setError(''); }} />Use the Solutioning hours estimate</label>
+        {manualHours && <div className="guided-fields"><Numeric label="Finance usable hours per month" value={hoursValue} required change={value => { setHoursValue(value); setMessage(''); setError(''); }} hint="Whole hours across the team. The business case and ROI use this figure; Solutioning's estimate stays on the case." /><label>Reason for the hours adjustment<textarea value={hoursReason} required rows={2} maxLength={2000} placeholder="e.g. Pilot timings show about 6 minutes saved per request, not 10" onChange={event => { setHoursReason(event.target.value); setMessage(''); setError(''); }} /></label></div>}
                 <div className="guided-fields"><Numeric label="Employee cost per hour override" value={draft.hourlyOverride} currency={rates.currency} change={value => change('hourlyOverride', value)} hint={rates.hourlyRate === null ? 'No organization default is set (Configuration › Finance defaults): enter this case\'s employee cost per hour.' : `Blank uses the organization default: ${money(rates.hourlyRate, rates.currency)}.`} /><Numeric label="Direct cashable benefit per month" value={draft.cashMonthly} currency={rates.currency} change={value => change('cashMonthly', value)} hint="Only a separate, defensible cash benefit. Do not count the same hours as both capacity and cash." />
         </div>
         {draft.hourlyOverride === 0 && <p className="guided-notice" role="alert"><Glyph name="alert" />A {money(0, rates.currency)} hourly cost values every usable hour at nothing, so this case shows no time value. {rates.hourlyRate === null ? 'No organization default is set, so set one in Configuration › Finance defaults or enter this case\'s real hourly cost.' : `Clear the field to use the organization default (${money(rates.hourlyRate, rates.currency)}), or keep 0 only if the hours really have no cost.`}</p>}

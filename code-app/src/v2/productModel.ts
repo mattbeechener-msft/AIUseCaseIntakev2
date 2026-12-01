@@ -4,7 +4,7 @@ export const modeDescriptions = {
   platform: {
     title: 'Solutioning review',
     purpose: 'The solutioning team confirms the business problem, scope, tool fit and benefit baseline, then makes the final decision after the required reviews.',
-    on: 'Always included. Every assessment starts here and ends with a platform-team decision.',
+    on: 'Always included. Every assessment starts here and ends with the final decision by Solutioning.',
   },
   security: {
     title: 'Security review',

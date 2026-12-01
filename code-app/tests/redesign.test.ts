@@ -5,7 +5,8 @@ import { firstOpenStep, setUiStep, uiStepsDone } from '../src/v2/redesign/stepGr
 import { presetRange, relativeAge } from '../src/v2/redesign/dates.ts';
 import { buildFilter, buildOrderBy, connectorClause, filterClause } from '../src/v2/redesign/caseQuery.ts';
 import { caseEventKind, caseEventValue, teamKey, TEAM_VALUES } from '../src/v2/redesign/caseEvents.ts';
-import { QUADRANTS, QUADRANT_LABELS, quadrantFor, quadrantFromValue, quadrantValue } from '../src/v2/redesign/quadrant.ts';
+import { QUADRANTS, QUADRANT_LABELS, priorityFor, quadrantFor, quadrantFromValue, quadrantValue, scoreChangeProblem } from '../src/v2/redesign/quadrant.ts';
+import { caseHours } from '../src/v2/redesign/value.ts';
 
 const line = (kind: CostLine['kind'], quantity: number | null, unitCost: number | null): CostLine => ({ id: `${kind}-${quantity}-${unitCost}`, kind, name: kind, quantity, unitCost, sortOrder: 0 });
 
@@ -52,7 +53,7 @@ test('date presets are inclusive calendar ranges', () => {
 test('column filters translate to escaped OData', () => {
   assert.equal(filterClause('status', { kind: 'set', values: [726410001] }), 'sams_status eq 726410001');
   assert.equal(filterClause('urgency', { kind: 'set', values: [726410002, 726410003, 726410002] }), '(sams_urgency eq 726410002 or sams_urgency eq 726410003)');
-  assert.equal(filterClause('hours', { kind: 'number', op: 'gte', min: 50, max: 999 }), 'sams_hourssavedpermonth ge 50');
+  assert.equal(filterClause('hours', { kind: 'number', op: 'gte', min: 50, max: 999 }), 'sams_forecasthourspermonth ge 50');
   assert.equal(filterClause('roi', { kind: 'number', op: 'between', min: -20, max: 100 }), 'sams_forecastroipercent ge -20 and sams_forecastroipercent le 100');
   assert.equal(filterClause('cashRoi', { kind: 'number', op: 'gte', min: 0, max: null }), 'sams_forecastcashroipercent ge 0');
   assert.deepEqual(buildOrderBy('cashRoi', -1), ['sams_forecastcashroipercent desc', 'createdon desc']);
@@ -67,9 +68,9 @@ test('date filters become a half-open createdon range and filters combine with a
   assert.match(clause, /^createdon ge \S+Z and createdon lt \S+Z$/);
   const [start, end] = clause.match(/\d{4}-\d{2}-\d{2}T[\d:.]+Z/g) ?? [];
   assert.equal(new Date(end).getTime() - new Date(start).getTime(), 86400000);
-  assert.equal(buildFilter({ status: { kind: 'set', values: [1] }, hours: { kind: 'number', op: 'lte', min: null, max: 10 } }, ['statecode eq 0']), 'statecode eq 0 and sams_status eq 1 and sams_hourssavedpermonth le 10');
+  assert.equal(buildFilter({ status: { kind: 'set', values: [1] }, hours: { kind: 'number', op: 'lte', min: null, max: 10 } }, ['statecode eq 0']), 'statecode eq 0 and sams_status eq 1 and sams_forecasthourspermonth le 10');
   assert.equal(buildFilter({}), undefined);
-  assert.deepEqual(buildOrderBy('hours', -1), ['sams_hourssavedpermonth desc', 'createdon desc']);
+  assert.deepEqual(buildOrderBy('hours', -1), ['sams_forecasthourspermonth desc', 'createdon desc']);
   assert.deepEqual(buildOrderBy('submitted', 1), ['createdon asc']);
 });
 
@@ -90,6 +91,24 @@ test('quadrants follow value and feasibility with 3 or more counting as high', (
   assert.equal(quadrantFor(null, 4), null);
   assert.equal(quadrantFor(4, 0), null);
   assert.equal(quadrantFor(4, 4, 5), 'low-value');
+});
+test('manual scores: priority is value x feasibility and a change needs both scores and a reason', () => {
+  assert.equal(priorityFor(4, 3), 12);
+  assert.equal(priorityFor(5, 5), 25);
+  assert.equal(priorityFor(null, 3), null);
+  assert.equal(priorityFor(6, 3), null);
+  assert.equal(priorityFor(2.5, 3), null);
+  assert.equal(scoreChangeProblem(4, 3, 'Needs a new claims integration'), '');
+  assert.match(scoreChangeProblem(4, null, 'reason'), /value score and a feasibility score/);
+  assert.match(scoreChangeProblem(4, 3, '  '), /reason/);
+  assert.equal(caseEventValue('scores'), 726410010);
+  assert.equal(caseEventKind(726410010), 'scores');
+});
+test('lists and the Value pane use the hours the business case uses', () => {
+  assert.equal(caseHours({ hoursSavedPerMonth: 160, forecastHoursPerMonth: 120 }), 120);
+  assert.equal(caseHours({ hoursSavedPerMonth: 160, forecastHoursPerMonth: null }), 160);
+  assert.equal(caseHours({ hoursSavedPerMonth: 160 }), 160);
+  assert.equal(filterClause('hours', { kind: 'number', op: 'gte', min: 100, max: null }), 'sams_forecasthourspermonth ge 100');
 });
 test('stored quadrant values sort High ROI first and filter as a choice', () => {
   assert.deepEqual(QUADRANTS.map(quadrantValue), [726410000, 726410001, 726410002, 726410003]);

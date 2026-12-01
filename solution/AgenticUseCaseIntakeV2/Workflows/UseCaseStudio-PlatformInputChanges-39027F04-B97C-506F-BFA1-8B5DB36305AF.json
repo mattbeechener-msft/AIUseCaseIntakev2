@@ -39,7 +39,7 @@
                 "entityname": "sams_usecase",
                 "scope": 4,
                 "message": 3,
-                "filteringattributes": "sams_problemstatement,sams_desiredoutcome,sams_currentprocess,sams_examplerequest,sams_hourssavedpermonth,sams_audience,sams_usersband,sams_usagefrequency,sams_datasources,sams_capabilities,sams_predictability,sams_documentheavy,sams_usagechannel,sams_copilotlicence,sams_sensitivity,sams_urgency,sams_recommendedtool,sams_finaltool,sams_estimatedmonthlycredits"
+                "filteringattributes": "sams_problemstatement,sams_desiredoutcome,sams_currentprocess,sams_examplerequest,sams_hourssavedpermonth,sams_audience,sams_usersband,sams_usagefrequency,sams_datasources,sams_capabilities,sams_predictability,sams_documentheavy,sams_usagechannel,sams_copilotlicence,sams_sensitivity,sams_urgency,sams_recommendedtool,sams_finaltool,sams_estimatedmonthlycredits,sams_valuescore,sams_feasibilityscore"
               }
             },
             "authentication": "@parameters('$authentication')"

@@ -10,6 +10,7 @@ import type { SecurityReview } from './security';
 import { current, installWorkspace, updateWorkspace } from './workspaceStore';
 import { endConnectorWork, startConnectorWork } from './connectorSync';
 import { newCatalogFields, updatedCatalogFields, type CatalogImport } from './catalogWorkbook';
+import { priorityFor, scoreChangeProblem } from './redesign/quadrant';
 
 type Field = string | number | boolean | null | undefined;
 interface RawConnector extends Record<string, Field> { sams_connectorid: string; sams_name: string }
@@ -275,6 +276,15 @@ export async function savePlatformBaseline(id: string, hours: number | null, ass
   await editablePlan(id);
   if (hours !== null && (!Number.isInteger(hours) || hours < 0 || hours > 1000000) || !assumptions.trim()) throw new Error('Provide whole usable team hours (or unknown) and their evidence.');
   await updateRow('sams_usecases', id, { sams_hourssavedpermonth: hours, sams_assumptions: assumptions.trim() });
+}
+/** Solutioning's manual value and feasibility scores, from its last step or the final decision. Priority follows them. */
+export async function savePlatformScores(id: string, value: number | null, feasibility: number | null, reason: string) {
+  permission('platformEdit');
+  const snapshot = await loadAssessment(id);
+  if (!guidedEditable(snapshot)) throw new Error('The final decision is recorded. Reopen the decision before changing the scores.');
+  const problem = scoreChangeProblem(value, feasibility, reason);
+  if (problem) throw new Error(problem);
+  await updateRow('sams_usecases', id, { sams_valuescore: value, sams_feasibilityscore: feasibility, sams_priorityscore: priorityFor(value, feasibility), sams_scorereason: reason.trim() });
 }
 export async function saveFinancialCase(item: FinancialCase, rates: OrganizationRates, original?: Pick<FinancialCase, 'hoursMonthly' | 'department'>, creditSource?: { override: CreditOverride | null }, benefitsBefore?: BusinessOutcome[]) {
   permission('financeEdit');

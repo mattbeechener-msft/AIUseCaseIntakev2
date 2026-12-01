@@ -33,8 +33,10 @@ access. Don't assign them in a new install.
 | Connector catalog | Propose connectors | Set policies, Excel upload | No | No | Yes |
 | Configuration | No | No | Finance defaults only | No | Yes |
 | Solutioning steps and the final decision | Yes | No | No | No | Yes |
+| Change the value and feasibility scores, with a reason (Solutioning step 4 and the final decision) | Yes | No | No | No | Yes |
 | Security steps and connector decisions | No | Yes | No | No | Yes |
 | Finance steps, benefits, costs and actuals | No | No | Yes | Read only | Yes |
+| Use a Finance hours-saved figure in the business case, with a reason (Solutioning's estimate is kept) | No | No | Yes | No | Yes |
 | Finance amounts on the Value pane | ROI % only | ROI % only | Yes | Yes (read) | Yes |
 | Move an approved case to In build or Live | Yes | No | No | No | Yes |
 | Reopen a completed review, with a reason | Own review and the decision | Own review | Own review | No | Yes |

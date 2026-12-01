@@ -16,7 +16,8 @@ export const LIST_FIELDS: Record<ListColumn, string> = {
   urgency: 'sams_urgency',
   quadrant: 'sams_valuequadrant',
   band: 'sams_creditband',
-  hours: 'sams_hourssavedpermonth',
+  // The hours the business case uses (Finance's adjusted figure, else Solutioning's), kept on the case by the coordinator.
+  hours: 'sams_forecasthourspermonth',
   credits: 'sams_estimatedmonthlycredits',
   roi: 'sams_forecastroipercent',
   cashRoi: 'sams_forecastcashroipercent',

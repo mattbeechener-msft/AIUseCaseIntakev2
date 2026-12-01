@@ -64,10 +64,22 @@ export function benefitWrites(original: BusinessOutcome[], draft: BusinessOutcom
 }
 
 /** Benefit focus follows what Finance accepted: time and cash only, qualitative only, or both. */
-export function benefitFocus(item: Pick<FinancialCase, 'hoursMonthly' | 'cashMonthly'>, outcomes: BusinessOutcome[]): BenefitFocus {
-  const monetary = (item.hoursMonthly ?? 0) > 0 || (item.cashMonthly ?? 0) > 0;
+export function benefitFocus(item: Pick<FinancialCase, 'hoursMonthly' | 'cashMonthly' | 'hoursOverride'>, outcomes: BusinessOutcome[]): BenefitFocus {
+  const monetary = (usableHours(item) ?? 0) > 0 || (item.cashMonthly ?? 0) > 0;
   if (!acceptedOutcomes(outcomes).length) return 'efficiency';
   return monetary ? 'mixed' : 'outcomes';
+}
+
+/** Usable hours a month in the business case: Finance's adjusted figure when set, else Solutioning's estimate. */
+export function usableHours(item: Pick<FinancialCase, 'hoursMonthly' | 'hoursOverride'>): number | null {
+  return item.hoursOverride ?? item.hoursMonthly;
+}
+
+/** Finance's hours adjustment is a whole number of hours with its reason; blank keeps Solutioning's estimate. */
+export function hoursAdjustmentProblem(hours: number | null | undefined, reason: string | null | undefined): string {
+  if (hours === null || hours === undefined) return '';
+  if (!Number.isInteger(hours) || hours < 0 || hours > 1000000) return 'Enter whole usable hours a month from 0 to 1,000,000.';
+  return reason?.trim() ? '' : 'Give the reason for Finance\'s hours adjustment.';
 }
 
 export interface FinancialCase {
@@ -80,7 +92,11 @@ export interface FinancialCase {
   template: Template;
   focus: BenefitFocus;
   focusConfirmed?: boolean;
+  /** Solutioning's usable hours a month (the case field). */
   hoursMonthly: number | null;
+  /** Finance's adjusted usable hours for the business case; null keeps Solutioning's estimate. */
+  hoursOverride?: number | null;
+  hoursOverrideReason?: string;
   cashMonthly: number | null;
   hourlyOverride: number | null;
   licensingOverride: number | null;
@@ -129,7 +145,8 @@ export function forecast(item: FinancialCase, rates: OrganizationRates, scenario
   const hourlyRate = item.hourlyOverride ?? rates.hourlyRate;
   const licensing = item.licensingOverride ?? (item.template === 'workflow' ? rates.workflowLicensing : rates.agentLicensing);
   const consumption = item.consumptionOverride ?? product(item.creditsMonthly, rates.creditCostPer1000 === null ? null : rates.creditCostPer1000 / 1000);
-  const hours = item.hoursMonthly === null ? null : item.hoursMonthly * 12 * scenarioFactor(rates, scenario);
+  const usable = usableHours(item);
+  const hours = usable === null ? null : usable * 12 * scenarioFactor(rates, scenario);
   const capacity = product(hours, hourlyRate);
   const cash = product(item.cashMonthly, 12);
   const benefit = currencyValid ? sum([capacity, cash]) : null;
@@ -151,7 +168,7 @@ export function forecast(item: FinancialCase, rates: OrganizationRates, scenario
 export function missingInputs(item: FinancialCase, rates: OrganizationRates): string[] {
   const missing: string[] = [];
   if (item.currencyId && item.currencyId !== rates.currencyId) missing.push('a currency that matches the reporting currency');
-  if (item.hoursMonthly === null) missing.push('usable hours saved a month (Solutioning › Benefit baseline)');
+  if (usableHours(item) === null) missing.push('usable hours saved a month (Solutioning › Benefit baseline, or Finance › Benefits)');
   if ((item.hourlyOverride ?? rates.hourlyRate) === null) missing.push('employee cost per hour (Configuration › Finance defaults)');
   if (item.cashMonthly === null) missing.push('cash benefit a month (Finance › Benefits; enter 0 if there is none)');
   const defaultLicensing = item.template === 'workflow' ? rates.workflowLicensing : rates.agentLicensing;

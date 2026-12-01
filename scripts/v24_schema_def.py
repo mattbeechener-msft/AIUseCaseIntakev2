@@ -23,9 +23,10 @@ CHOICES = {
     "sams_caseeventkind": ("Case Activity Kind", options(
         "Submitted", "Credit forecast", "Stage completed", "Note", "Information requested",
         "Response received", "Finance override", "Connector decision", "Final decision", "Reminder sent",
+        "Scores updated",
     )),
 }
-EVENT_KINDS = ["submitted", "forecast", "stage", "note", "request", "response", "override", "connector", "decision", "reminder"]
+EVENT_KINDS = ["submitted", "forecast", "stage", "note", "request", "response", "override", "connector", "decision", "reminder", "scores"]
 
 EXISTING_COLUMNS = {
     "sams_usecase": [
@@ -39,10 +40,17 @@ EXISTING_COLUMNS = {
         ("ForecastCashAnnualBenefit", "Forecast Annual Cash Benefit", "decimal", {"min": 0, "max": 10000000000, "precision": 0}),
         # Finance's benefit focus, mirrored from the estimate so every list shows the value type (the legacy case copy stays untouched).
         ("ForecastBenefitFocus", "Forecast Benefit Focus", "choice", {"set": "sams_benefitfocus"}),
+        # Usable hours the business case uses (Finance's adjusted figure, else Solutioning's), mirrored for lists and Insights.
+        ("ForecastHoursPerMonth", "Forecast Usable Hours per Month", "int", {"max": 1000000}),
+        # Why Solutioning last changed the value or feasibility score by hand (shown in Activity).
+        ("ScoreReason", "Score Change Reason", "memo", {"max": 2000}),
     ],
     "sams_financeestimate": [
         ("CreditPricePer1000", "Case Price per 1,000 Credits", "money", {"precision": 4}),
         ("ContingencyPercent", "Implementation Contingency Percent", "decimal", {"max": 1000}),
+        # Finance's adjusted usable hours for the business case; blank uses Solutioning's estimate on the case.
+        ("HoursOverride", "Finance Usable Hours per Month", "int", {"max": 1000000}),
+        ("HoursOverrideReason", "Finance Hours Change Reason", "memo", {"max": 2000}),
     ],
     "sams_connectorassessment": [
         ("CaseDecisionNotes", "Connector Decision Notes", "memo", {"max": 4000}),
@@ -100,7 +108,7 @@ KEYS = [
 
 # Flow-maintained outputs that reviewers must not edit directly.
 PROTECTED_OUTPUTS = {
-    "sams_usecase": ["sams_connectorsummary", "sams_forecastroipercent", "sams_openinforequests", "sams_valuequadrant", "sams_forecastannualbenefit", "sams_forecastcashroipercent", "sams_forecastcashannualbenefit", "sams_forecastbenefitfocus"],
+    "sams_usecase": ["sams_connectorsummary", "sams_forecastroipercent", "sams_openinforequests", "sams_valuequadrant", "sams_forecastannualbenefit", "sams_forecastcashroipercent", "sams_forecastcashannualbenefit", "sams_forecastbenefitfocus", "sams_forecasthourspermonth"],
     "sams_connectorassessment": ["sams_casedecisionnotes"],
     "sams_financecostline": ["sams_authoritativecase"],
     "sams_inforequest": ["sams_senton", "sams_remindercount", "sams_processingmessage"],
