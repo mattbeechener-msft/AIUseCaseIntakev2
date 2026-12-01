@@ -164,7 +164,7 @@ export const TOOL_LABELS: Record<number, string> = {
   [AgenticTool.CopilotCowork]: 'Copilot Cowork',
   [AgenticTool.AgentBuilder]: 'Agent Builder (declarative agent)',
   [AgenticTool.CopilotStudioStandard]: 'Copilot Studio — Standard harness',
-  [AgenticTool.CopilotStudioGitHub]: 'Copilot Studio — GitHub Copilot harness',
+  [AgenticTool.CopilotStudioGitHub]: 'Copilot Studio — Microsoft Copilot harness',
   [AgenticTool.MicrosoftFoundry]: 'Microsoft Foundry',
   [AgenticTool.PowerAutomate]: 'No agent needed — Power Automate / workflow',
 };

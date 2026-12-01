@@ -43,7 +43,7 @@ content: |
   | 726410001 | **Copilot Cowork** | One person wants to delegate a long, multi-step outcome across Microsoft 365 and get back a finished artifact or completed action. | Quarterly business review deck from email, notes and files; overnight competitive brief; clearing an inbox backlog with drafted replies |
   | 726410002 | **Agent Builder (declarative agent)** | A focused, reusable **answers-only** helper for employees with a stable, narrow scope. Its knowledge comes from instructions, the public web, or SharePoint, OneDrive and connectors. It takes no actions. | New-hire onboarding buddy; expense and travel policy Q&A; brand voice checker |
   | 726410003 | **Copilot Studio – Standard harness** | The agent must **take actions** (connectors, flows, APIs, MCP) or follow a **structured, predictable** process. It needs consistent answers, governance, or channels beyond Microsoft 365, such as a website or external users. | IT help desk that resets passwords and raises tickets; leave-request bot in Teams; FAQ and guided support on a public website |
-  | 726410004 | **Copilot Studio – GitHub Copilot harness** | The process is **reasoning-heavy**: it varies case by case, handles exceptions, is **document-intensive**, and orchestrates several tools. The path can't be mapped out up front. | Drafting an RFP response from past proposals and pricing; invoice and contract exception handling; vendor due-diligence review that outputs a summary deck |
+  | 726410004 | **Copilot Studio – Microsoft Copilot harness** | The process is **reasoning-heavy**: it varies case by case, handles exceptions, is **document-intensive**, and orchestrates several tools. The path can't be mapped out up front. | Drafting an RFP response from past proposals and pricing; invoice and contract exception handling; vendor due-diligence review that outputs a summary deck |
   | 726410005 | **Microsoft Foundry** | A **custom agent product or platform**: embedded in the customer's own product at scale, multi-agent pipelines, custom models, special protocols, strict network isolation, or offline use. Needs pro-developer skills. | Customer-facing support agent inside their product; multi-agent claims intake → adjudication → payout; offline field assistant |
   | 726410006 | **No agent needed – Power Automate / workflow** | The steps are fully deterministic, triggered by an event or schedule, and need no language understanding or judgment. | Copy attachments to SharePoint and notify a channel; nightly data sync; approval routing with fixed rules |
 
@@ -54,7 +54,7 @@ content: |
   3. **Personal delegation of a long outcome?** If one person hands off a multi-step task across Microsoft 365 and expects a finished deliverable, recommend **Copilot Cowork**.
   4. **Answers only, internal, narrow scope?** If the agent only answers questions for employees from documents, SharePoint or the web and takes no actions, recommend **Agent Builder**.
   5. **Building a product or platform?** If the agent is embedded in the customer's own product at scale, is a multi-agent pipeline, needs custom models or protocols, or needs VNet or offline operation, recommend **Microsoft Foundry**. This applies even if it takes actions or serves external users.
-  6. **Reasoning-heavy with exceptions?** If the process varies a lot case by case, is document-heavy, involves several tools with detours and retries, or needs multi-step judgment, recommend **Copilot Studio – GitHub Copilot harness**. This applies even if it takes actions in systems.
+  6. **Reasoning-heavy with exceptions?** If the process varies a lot case by case, is document-heavy, involves several tools with detours and retries, or needs multi-step judgment, recommend **Copilot Studio – Microsoft Copilot harness**. This applies even if it takes actions in systems.
   7. **Takes actions or follows a predictable process?** If the agent calls systems, runs workflows, needs consistent guided steps, or is published to a website or external users, and none of steps 5–6 matched, recommend **Copilot Studio – Standard harness**. This is also the default when the agent needs more than Agent Builder offers but nothing points to GHCP or Foundry.
 
   ### Mapping intake answers to the flow
@@ -154,14 +154,14 @@ content: |
   | Copilot Studio – Standard (answers) | **6** (3 generative answers) · **36** with tenant graph grounding | |
   | Copilot Studio – Standard (actions) | **20** (3 generative answers + 2 actions + one flow of about 10 actions) | |
   | Copilot Studio – Standard (autonomous run) | **25 per run** (about 4 agent actions + flow) | Autonomous triggers are always billed. |
-  | Copilot Studio – GitHub Copilot harness | **50** typical · **150** if document-heavy | Usage-based from the first build turn, for **every** user, licensed or not. Build, test and evaluation also consume credits. Planning assumption: tune from real telemetry. |
+  | Copilot Studio – Microsoft Copilot harness | **50** typical · **150** if document-heavy | Usage-based from the first build turn, for **every** user, licensed or not. Build, test and evaluation also consume credits. Planning assumption: tune from real telemetry. |
   | Microsoft Foundry | **0 Copilot Credits** | Azure consumption (models, tools, hosting) instead. Band = Included, and **state that Azure costs apply**. |
   | Power Automate / workflow | **0 Copilot Credits** | Power Automate licensing instead. Band = Included, and state it. |
 
   ### Licence adjustment (Standard harness only)
   If **Users have M365 Copilot = Yes, all users**, AND **Audience = Internal**, AND **Usage channel = Microsoft Teams or Microsoft 365 Copilot**, then most Standard-harness operations are **included (0 credits)** for those users. The exceptions are autonomous triggers other than "When an agent calls the flow", computer use, and bring-your-own model. These are still billed.
   - **Some users** licensed: apply the formula to the unlicensed share only. Assume 50% unless the user says otherwise.
-  - The GitHub Copilot harness is **never** licence-included.
+  - The Microsoft Copilot harness is **never** licence-included.
 
   ## Bands
 

@@ -1,10 +1,11 @@
-import { useState, useSyncExternalStore, type FormEvent } from 'react';
+import { useEffect, useState, useSyncExternalStore, type FormEvent } from 'react';
 import type { UseCaseRecord } from '../domain';
 import type { DomainAccess } from './access';
 import { Glyph } from './Icons';
 import { addCaseConnector, reviewCaseConnector, saveCatalogConnector, setCaseConnectorIncluded } from './guidedData';
-import { connectorApprovalDescriptions, connectorApprovalLabels, connectorApprovals, connectorChecks, connectorReviewRequired, currentConnectorDecision, type CaseConnector, type ConnectorOutcome, type PolicyConnector } from './connectorPolicy';
+import { connectorApprovalDescriptions, connectorApprovalLabels, connectorApprovals, connectorChecks, connectorReviewRequired, currentConnectorDecision, suggestionsLoading, type CaseConnector, type ConnectorOutcome, type PolicyConnector } from './connectorPolicy';
 import { decisionLocked } from './assessmentModel';
+import { isPreparingJourney, JOURNEY_SETUP_WINDOW_MS } from './journeySync';
 import { current, revision, subscribe } from './workspaceStore';
 import { connectorFailure, connectorWorkFor, connectorWorkVersion, subscribeConnectorWork } from './connectorSync';
 import { securityReporting } from './securityReporting';
@@ -129,6 +130,17 @@ export function CaseConnectors({ record, access, domain, dirtyChanged, disabled 
   const [busy, setBusy] = useState(false);
   const plans = state.connectorPlans.filter(row => row.useCaseId === record.id);
   const checks = connectorChecks(plans, state.catalog, snapshot.cycle ?? '');
+  const submitted = state.submittedSystems?.[record.id] ?? record.systems.length;
+  const loading = suggestionsLoading(snapshot, isPreparingJourney(snapshot) && !snapshot.error, submitted, plans);
+  // Suggestions normally arrive within a minute or two; after the setup window the note says what to do instead.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!loading) return undefined;
+    const timer = setTimeout(() => setSlow(true), JOURNEY_SETUP_WINDOW_MS);
+    return () => clearTimeout(timer);
+  }, [loading]);
+  const systemNames = record.systems.length === submitted ? record.systems.map(row => row.name).join(', ') : '';
+  const forSystems = submitted ? `the ${submitted === 1 ? 'submitted system' : `${submitted} submitted systems`}${systemNames ? ` (${systemNames})` : ''}` : 'this case';
   const canEdit = domain === 'platform' && access.platformEdit && snapshot.platform !== 'completed' && !decisionLocked(snapshot) && !disabled;
   const canReview = !disabled && !decisionLocked(snapshot) && (snapshot.securityRequired ? domain === 'security' && access.securityEdit && snapshot.platform === 'completed' && snapshot.securityChecklist !== 'completed' : domain === 'platform' && canEdit);
   const editorOpen = adding || creating || removing !== null || reviewing !== null;
@@ -192,7 +204,10 @@ export function CaseConnectors({ record, access, domain, dirtyChanged, disabled 
     {error && <p role="alert" className="guided-error">{error}</p>}
     {notice && !error && <p role="status" className="guided-success">{notice}</p>}
     <div className="connector-case-list">{plans.filter(row => row.included).map(card)}</div>
-    {!checks.active.length && <p className="guided-empty">No connectors are selected. Suggestions from the submitted systems appear here a few seconds after the review is prepared. Otherwise confirm that the use case needs no system integration, or add the missing connectors before completing the scope review.</p>}
+    {loading && (slow
+      ? <p className="guided-notice" role="status"><Glyph name="alert" />Connector suggestions for {forSystems} haven't arrived yet. Setup may still be running, or it ran into a problem. Select Refresh in the side menu, or add the connectors yourself with Add connector.</p>
+      : <p className="connector-confirming" role="status"><span className="sync-spinner" aria-hidden="true" />Loading connector suggestions for {forSystems}… They usually appear within a minute or two of the idea being submitted and show here by themselves. Check them before you select Save &amp; continue.</p>)}
+    {!loading && !checks.active.length && <p className="guided-empty">No connectors are selected. {submitted === 0 ? 'No target systems were submitted with this idea, so there are no suggestions. ' : plans.some(row => row.source === 'suggestion') ? 'The suggested connectors were removed from this case. ' : ''}Confirm that the use case needs no system integration, or add the missing connectors before completing the scope review.</p>}
     {plans.some(row => !row.included) && <details><summary>Removed from this case ({plans.filter(row => !row.included).length})</summary><div className="connector-case-list">{plans.filter(row => !row.included).map(card)}</div></details>}
   </section>;
 }

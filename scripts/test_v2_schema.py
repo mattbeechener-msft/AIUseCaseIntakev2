@@ -112,6 +112,20 @@ class V2SchemaTests(unittest.TestCase):
         self.assertEqual(calls[0].args[2]["OptionSetName"], "sams_assessmentdomain")
         self.assertFalse(any(call.args[0] in ["PUT", "DELETE"] for call in calls))
 
+    def test_a_renamed_option_is_relabelled_in_place_once(self):
+        old = {"Options": [{"Value": 726410004, "Label": {"LocalizedLabels": [{"Label": "Copilot Studio - GitHub Copilot harness", "LanguageCode": 1033}]}}]}
+        client = Mock(); client.optional.return_value = old
+        deployment = SchemaDeployment(client, apply=True, output=lambda text: None)
+        deployment.ensure_labels()
+        posted = [call.args for call in client.call.call_args_list if call.args[0] == "POST"]
+        self.assertEqual([(args[1], args[2]["OptionSetName"], args[2]["Value"], args[2]["Label"]["LocalizedLabels"][0]["Label"]) for args in posted], [("UpdateOptionValue", "sams_agentictool", 726410004, "Copilot Studio - Microsoft Copilot harness")])
+        self.assertEqual(deployment.relabeled, {"sams_agentictool"})
+        renamed = {"Options": [{"Value": 726410004, "Label": {"LocalizedLabels": [{"Label": "Copilot Studio - Microsoft Copilot harness", "LanguageCode": 1033}]}}]}
+        client = Mock(); client.optional.return_value = renamed
+        deployment = SchemaDeployment(client, apply=True, output=lambda text: None)
+        deployment.ensure_labels()
+        self.assertEqual(deployment.actions, [], "an environment already using the new name is left alone")
+
     def test_creation_defaults_are_platform_review_without_changing_existing_record_data(self):
         defaults = {column[0]: column[3].get("default") for column in S.EXISTING_COLUMNS["sams_usecase"]}
         self.assertEqual(defaults["AssessmentState"], 726410001)

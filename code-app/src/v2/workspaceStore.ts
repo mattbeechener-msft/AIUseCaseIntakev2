@@ -22,6 +22,8 @@ export interface WorkspaceState {
   creditOverrides: Record<string, CreditOverride>;
   illustrativeCases: Set<string>;
   publicConditions: Record<string, string>;
+  /** How many target systems each case page has seen submitted; one connector suggestion is expected for each. */
+  submittedSystems?: Record<string, number>;
 }
 let state: WorkspaceState | null = null;
 const listeners = new Set<() => void>();
@@ -51,4 +53,15 @@ export function publishReviews(id: string, cycle: string, reviews: DomainReview[
   const previous = state.reviews.filter(row => row.useCaseId === id && row.cycle === cycle);
   if (JSON.stringify(previous) === JSON.stringify(reviews)) return;
   updateWorkspace(value => { value.reviews = [...value.reviews.filter(row => row.useCaseId !== id || row.cycle !== cycle), ...reviews]; });
+}
+/** Replaces one case's connector plans (its current cycle only) and its submitted-system count; unchanged reads
+ * don't re-render. */
+export function publishCasePlans(id: string, plans: CaseConnector[], systems: number) {
+  if (!state) return;
+  const key = (rows: CaseConnector[]) => JSON.stringify([...rows].sort((a, b) => a.id.localeCompare(b.id)));
+  if (key(state.connectorPlans.filter(row => row.useCaseId === id)) === key(plans) && state.submittedSystems?.[id] === systems) return;
+  updateWorkspace(value => {
+    value.connectorPlans = [...value.connectorPlans.filter(row => row.useCaseId !== id), ...plans];
+    value.submittedSystems = { ...value.submittedSystems, [id]: systems };
+  });
 }

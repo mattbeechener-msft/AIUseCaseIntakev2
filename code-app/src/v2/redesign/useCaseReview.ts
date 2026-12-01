@@ -3,6 +3,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { JOURNEY_VERSION, type DomainReview, type ReviewState } from '../assessmentModel';
 import { loadAssessment, loadDomainReviews, loadProductConfiguration, saveDomainReview, type ProductConfiguration } from '../productData';
 import { isPreparingJourney, JOURNEY_SETUP_SYNC_MS, JOURNEY_SETUP_WINDOW_MS, JOURNEY_SYNC_MS } from '../journeySync';
+import { suggestionsLoading } from '../connectorPolicy';
+import { refreshCaseConnectors } from '../guidedData';
 import { current } from '../workspaceStore';
 
 /** After a save the coordinator hands the case on in the background; poll quickly until then so the tracker catches up. */
@@ -29,7 +31,14 @@ export function useCaseReview(useCaseId: string, canReadReviews: boolean, paused
   const load = useCallback(async () => {
     const [snapshot, config] = await Promise.all([loadAssessment(useCaseId), loadProductConfiguration()]);
     setConfiguration(config);
-    if (snapshot.cycle && snapshot.journeyVersion === JOURNEY_VERSION && canReadReviews) await loadDomainReviews(useCaseId, snapshot.cycle);
+    if (snapshot.cycle && snapshot.journeyVersion === JOURNEY_VERSION) {
+      const cycle = snapshot.cycle;
+      await Promise.all([
+        canReadReviews ? loadDomainReviews(useCaseId, cycle) : null,
+        // Connector suggestions arrive after the page opens; a failed read leaves the shown plan as it was.
+        refreshCaseConnectors(useCaseId, cycle).catch(failure => console.error('The connector plan could not be refreshed.', failure)),
+      ]);
+    }
     return snapshot;
   }, [useCaseId, canReadReviews]);
 
@@ -38,15 +47,20 @@ export function useCaseReview(useCaseId: string, canReadReviews: boolean, paused
     async function tick() {
       if (stopped || running) return;
       running = true; clearTimeout(timer);
-      let preparing = false;
+      let preparing = false; let waiting = false;
       if (!hold.current && !saving.current && document.visibilityState === 'visible') {
         setSyncing(true);
-        try { const snapshot = await load(); preparing = isPreparingJourney(snapshot) && !snapshot.error; if (!stopped) setError(''); }
+        try {
+          const snapshot = await load(); preparing = isPreparingJourney(snapshot) && !snapshot.error;
+          const state = current();
+          waiting = suggestionsLoading(snapshot, preparing, state.submittedSystems?.[useCaseId] ?? 0, state.connectorPlans.filter(row => row.useCaseId === useCaseId));
+          if (!stopped) setError('');
+        }
         catch (failure) { if (!stopped) setError(failure instanceof Error ? failure.message : 'Automatic updates could not be loaded. Your unsaved entries are kept.'); }
         finally { if (!stopped) setSyncing(false); }
       }
       running = false;
-      const fast = (preparing && Date.now() - started < JOURNEY_SETUP_WINDOW_MS) || Date.now() < followUntil.current;
+      const fast = ((preparing || waiting) && Date.now() - started < JOURNEY_SETUP_WINDOW_MS) || Date.now() < followUntil.current;
       if (!stopped) timer = setTimeout(() => void tick(), fast ? JOURNEY_SETUP_SYNC_MS : JOURNEY_SYNC_MS);
     }
     kick.current = () => void tick();
@@ -55,7 +69,7 @@ export function useCaseReview(useCaseId: string, canReadReviews: boolean, paused
     document.addEventListener('visibilitychange', returned);
     void tick();
     return () => { stopped = true; clearTimeout(timer); kick.current = () => undefined; document.removeEventListener('visibilitychange', returned); };
-  }, [load]);
+  }, [load, useCaseId]);
 
   /** Saves the review. Completions, information requests and reopen requests return once the validation flow has applied
    * them (or is still running). Step saves (`background`) return as soon as the request is stored: the page moves on and

@@ -3,7 +3,7 @@
 
 Saves a confirmed agentic use case to Dataverse with the Dataverse MCP server.
 
-**Required tools:** Dataverse MCP server `create_record` and `read_query`. Do not use any other write tool. Never call `update_record`, `delete_record`, `create_table`, `update_table` or `delete_table` from this skill.
+**Required tools:** Dataverse MCP server `create_record` and `read_query`. Do not use any other write tool. Never call `update_record`, `delete_record`, `create_table`, `update_table` or `delete_table` from this skill. To change an idea after it's submitted, use the **Update my agentic use case** skill (`update-my-agentic-use-case`) instead.
 
 **Resource:** `choice-values.md` lists every column's logical name, its type, and every choice's integer value. Always take choice values from it. Never guess them.
 
@@ -19,7 +19,7 @@ Saves a confirmed agentic use case to Dataverse with the Dataverse MCP server.
 | Profile answers | recommended | Audience, number of users, frequency, data sources, capabilities, predictability, document heavy, usage channel, M365 Copilot licence, sensitivity, urgency. Use the "Not sure" option when the user doesn't know. |
 | Hours saved per month | expected | Whole number from the interview (`sams_hourssavedpermonth`). Omit it only when the user said "Not sure", and say so in the assumptions. |
 | Urgency | expected | `sams_urgency` choice. The review team uses it to prioritise. |
-| Other benefits | expected | `sams_intakeoutcomes`: a JSON array **string** of 1–5 short statements (each 200 characters or fewer), for example `"[\"Fewer keying errors in invoice posting\",\"Suppliers paid on time\"]"`. Omit it if the user named none. |
+| Other benefits | expected | `sams_intakeoutcomes`: a JSON array **string** of 1–5 short statements (each 200 characters or fewer), for example `"[\"Fewer keying errors in invoice posting\",\"Suppliers paid on time\"]"`. The value must start with `[`. Never write a sentence or a semicolon list here, and don't repeat the hours saved (they have their own column). Omit it if the user named none. |
 | Assessment | yes | Recommended tool, alternative tool, rationale, credit band, estimated monthly credits, credit drivers, complexity, confidence, assumptions, value score, feasibility score |
 | Target systems | optional | A list of {name, system type, access, known connector} |
 | Conversation summary | yes | 5–10 lines summarizing the interview |
@@ -133,7 +133,7 @@ Saves a confirmed agentic use case to Dataverse with the Dataverse MCP server.
 
 User confirms: "Yes, that's right, please submit."
 → Validate → duplicate check (none) → `create_record` sams_usecase → GUID `8f8a…` → `read_query` gives `AUC-00042` → `create_record` ×2 for SAP and ServiceNow → reply:
-"Your idea **AUC-00042 – Invoice exception handling assistant** is submitted. Recommended: Copilot Studio (GitHub Copilot harness), credit band Medium. The CoE team will review it; ask me for its status any time."</body>
+"Your idea **AUC-00042 – Invoice exception handling assistant** is submitted. Recommended: Copilot Studio (Microsoft Copilot harness), credit band Medium. The CoE team will review it; ask me for its status any time."</body>
   <description>Use when an agentic use case idea has been captured, assessed and confirmed by the user, and must be saved to Dataverse. Trigger phrases include "submit my idea", "save this use case", "create the use case" or the user confirming the intake summary. Creates one sams_usecase row and one sams_usecasesystem row per target system, then returns the use case ID (AUC-xxxxx).</description>
   <iscustomizable>1</iscustomizable>
   <ishidden>0</ishidden>

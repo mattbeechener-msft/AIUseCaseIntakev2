@@ -28,7 +28,7 @@ const NOT_SCORED = 'Not scored';
 // Compact solution names; text after " · " is shown as a second line. The full name is shown on hover.
 export const TOOL_SHORT: Record<number, string> = {
   726410000: 'M365 Copilot', 726410001: 'Copilot Cowork', 726410002: 'Agent Builder', 726410003: 'Copilot Studio · Standard',
-  726410004: 'Copilot Studio · GitHub harness', 726410005: 'Microsoft Foundry', 726410006: 'Power Automate',
+  726410004: 'Copilot Studio · Microsoft Copilot harness', 726410005: 'Microsoft Foundry', 726410006: 'Power Automate',
 };
 export const URGENCY_SHORT: Record<number, string> = { 726410000: 'Exploring', 726410001: '6 months', 726410002: '3 months', 726410003: 'ASAP' };
 const NO_FORECAST = 'No forecast';

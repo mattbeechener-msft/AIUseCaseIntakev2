@@ -139,7 +139,7 @@ Saves a confirmed agentic use case to Dataverse with the Dataverse MCP server.
 
 User confirms: "Yes, that's right, please submit."
 → Validate → duplicate check (none) → `create_record` sams_usecase → GUID `8f8a…` → `read_query` gives `AUC-00042` → `create_record` ×2 for SAP and ServiceNow → reply:
-"Your idea **AUC-00042 – Invoice exception handling assistant** is submitted. Recommended: Copilot Studio (GitHub Copilot harness), credit band Medium. The CoE team will review it; ask me for its status any time."
+"Your idea **AUC-00042 – Invoice exception handling assistant** is submitted. Recommended: Copilot Studio (Microsoft Copilot harness), credit band Medium. The CoE team will review it; ask me for its status any time."
 
 # Agentic Use Case Intake — column and choice reference
 
@@ -244,7 +244,7 @@ Generated from `scripts/schema_def.py`. Do not edit by hand.
 
 ### sams_agentictool (Agentic Tool)
 
-`726410000` = Microsoft 365 Copilot · `726410001` = Copilot Cowork · `726410002` = Agent Builder (declarative agent) · `726410003` = Copilot Studio - Standard harness · `726410004` = Copilot Studio - GitHub Copilot harness · `726410005` = Microsoft Foundry · `726410006` = No agent needed - Power Automate / workflow
+`726410000` = Microsoft 365 Copilot · `726410001` = Copilot Cowork · `726410002` = Agent Builder (declarative agent) · `726410003` = Copilot Studio - Standard harness · `726410004` = Copilot Studio - Microsoft Copilot harness · `726410005` = Microsoft Foundry · `726410006` = No agent needed - Power Automate / workflow
 
 ### sams_creditband (Credit Band)
 

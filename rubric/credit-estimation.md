@@ -50,14 +50,14 @@ Reference rates (Standard harness):
 | Copilot Studio – Standard (answers) | **6** (3 generative answers) · **36** with tenant graph grounding | |
 | Copilot Studio – Standard (actions) | **20** (3 generative answers + 2 actions + one flow of about 10 actions) | |
 | Copilot Studio – Standard (autonomous run) | **25 per run** (about 4 agent actions + flow) | Autonomous triggers are always billed. |
-| Copilot Studio – GitHub Copilot harness | **50** typical · **150** if document-heavy | Usage-based from the first build turn, for **every** user, licensed or not. Build, test and evaluation also consume credits. Planning assumption: tune from real telemetry. |
+| Copilot Studio – Microsoft Copilot harness | **50** typical · **150** if document-heavy | Usage-based from the first build turn, for **every** user, licensed or not. Build, test and evaluation also consume credits. Planning assumption: tune from real telemetry. |
 | Microsoft Foundry | **0 Copilot Credits** | Azure consumption (models, tools, hosting) instead. Band = Included, and **state that Azure costs apply**. |
 | Power Automate / workflow | **0 Copilot Credits** | Power Automate licensing instead. Band = Included, and state it. |
 
 ### Licence adjustment (Standard harness only)
 If **Users have M365 Copilot = Yes, all users**, AND **Audience = Internal**, AND **Usage channel = Microsoft Teams or Microsoft 365 Copilot**, then most Standard-harness operations are **included (0 credits)** for those users. The exceptions are autonomous triggers other than "When an agent calls the flow", computer use, and bring-your-own model. These are still billed.
 - **Some users** licensed: apply the formula to the unlicensed share only. Assume 50% unless the user says otherwise.
-- The GitHub Copilot harness is **never** licence-included.
+- The Microsoft Copilot harness is **never** licence-included.
 
 ## Bands
 

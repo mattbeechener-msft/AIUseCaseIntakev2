@@ -33,7 +33,7 @@ CHOICES = {
     "sams_urgency": ("Urgency", opts("Exploring the idea", "Within 6 months", "Within 3 months", "As soon as possible")),
     "sams_agentictool": ("Agentic Tool", opts(
         "Microsoft 365 Copilot", "Copilot Cowork", "Agent Builder (declarative agent)",
-        "Copilot Studio - Standard harness", "Copilot Studio - GitHub Copilot harness",
+        "Copilot Studio - Standard harness", "Copilot Studio - Microsoft Copilot harness",
         "Microsoft Foundry", "No agent needed - Power Automate / workflow")),
     "sams_creditband": ("Credit Band", opts("Included (about 0)", "Low", "Medium", "High")),
     "sams_level": ("Level", opts("Low", "Medium", "High")),

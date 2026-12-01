@@ -137,4 +137,4 @@ Saves a confirmed agentic use case to Dataverse with the Dataverse MCP server.
 
 User confirms: "Yes, that's right, please submit."
 → Validate → duplicate check (none) → `create_record` sams_usecase → GUID `8f8a…` → `read_query` gives `AUC-00042` → `create_record` ×2 for SAP and ServiceNow → reply:
-"Your idea **AUC-00042 – Invoice exception handling assistant** is submitted. Recommended: Copilot Studio (GitHub Copilot harness), credit band Medium. The CoE team will review it; ask me for its status any time."
+"Your idea **AUC-00042 – Invoice exception handling assistant** is submitted. Recommended: Copilot Studio (Microsoft Copilot harness), credit band Medium. The CoE team will review it; ask me for its status any time."

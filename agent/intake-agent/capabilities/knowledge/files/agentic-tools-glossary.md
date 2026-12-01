@@ -14,7 +14,7 @@ A no-code helper built inside Microsoft 365 Copilot from instructions plus knowl
 ## Copilot Studio – Standard harness — "Control the conversation and workflow"
 The classic Copilot Studio agent. Makers design topics, flows and connectors so the agent follows consistent steps and can take actions in business systems. It can be published to Teams, websites and other channels, including for external users. Free to build and test; runtime uses Copilot Credits, except for Microsoft 365 Copilot-licensed employees in Microsoft 365 channels. Examples: IT help desk that resets passwords and raises tickets; leave-request bot in Teams; public website FAQ.
 
-## Copilot Studio – GitHub Copilot harness — "Automate adaptive business processes"
+## Copilot Studio – Microsoft Copilot harness — "Automate adaptive business processes"
 The newer Copilot Studio runtime with a continuous reasoning loop, skills, memory and a sandbox for working with documents. Best when the process varies case by case, involves many documents, or needs several tools with detours and exceptions. Credits are used for building, testing and running, for every user. Examples: draft an RFP response from past proposals; invoice and contract exception handling; vendor due-diligence review that outputs a summary deck.
 
 ## Microsoft Foundry — "Build a custom agent product or platform"

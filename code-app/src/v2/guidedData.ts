@@ -7,7 +7,7 @@ import { createRow, financialCases, GUID, loadFinance, readRows, saveBenefitDeci
 import { isAmount, reviewInputProblems, usableHours, type ActualsReview, type BusinessOutcome, type FinancialCase, type OrganizationRates } from './finance';
 import { loadAssessment, loadAssessmentWorkspace, loadDomainReviews, loadProductConfiguration, loadWorkspaceReviews } from './productData';
 import type { SecurityReview } from './security';
-import { current, installWorkspace, updateWorkspace } from './workspaceStore';
+import { current, installWorkspace, publishCasePlans, updateWorkspace } from './workspaceStore';
 import { endConnectorWork, startConnectorWork } from './connectorSync';
 import { newCatalogFields, updatedCatalogFields, type CatalogImport } from './catalogWorkbook';
 import { priorityFor, quadrantFor, quadrantValue, scoreChangeProblem } from './redesign/quadrant';
@@ -115,6 +115,16 @@ async function editablePlan(id: string): Promise<AssessmentSnapshot> {
 async function reloadPlans() {
   const next = await plans();
   updateWorkspace(value => { value.connectorPlans = next.filter(plan => value.snapshots[plan.useCaseId]?.cycle === plan.cycle); });
+}
+/** Re-reads one case's connector plans and how many target systems were submitted. The coordinator writes the intake
+ * suggestions about a minute after submission, usually after the page opened, so the case page keeps them current. */
+export async function refreshCaseConnectors(useCaseId: string, cycle: string) {
+  if (!GUID.test(useCaseId)) return;
+  const [rows, systems] = await Promise.all([
+    readRows<RawPlan>('sams_connectorassessments', planColumns, { filter: `sams_planprotocol eq 3 and _sams_usecaseid_assessment_value eq ${useCaseId}`, orderBy: ['createdon asc'] }),
+    readRows<{ sams_usecasesystemid: string }>('sams_usecasesystems', ['sams_usecasesystemid'], { filter: `_sams_usecaseid_value eq ${useCaseId}` }),
+  ]);
+  publishCasePlans(useCaseId, rows.map(planFromRow).filter(plan => plan.cycle === cycle), systems.length);
 }
 async function reloadFinance() {
   const next = await loadFinance();

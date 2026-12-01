@@ -37,6 +37,13 @@ export interface CaseConnector {
 export function connectorReviewRequired(connector: PolicyConnector) {
   return connector.approval === 'approved-review' || connector.approval === 'not-approved';
 }
+/** The intake suggestions are still on their way. The coordinator writes one per submitted system about a minute after
+ * submission, usually after the case page has opened. Once Solutioning has completed its review they were written long
+ * ago, so an older case never shows as loading. */
+export function suggestionsLoading(snapshot: Pick<AssessmentSnapshot, 'platform'>, preparing: boolean, submittedSystems: number, plans: Pick<CaseConnector, 'source'>[]): boolean {
+  if (snapshot.platform === 'completed') return false;
+  return preparing || (submittedSystems > 0 && !plans.some(plan => plan.source === 'suggestion'));
+}
 /** A case decision stays current while it still meets the connector's current policy (mirrors the server plan gate):
  * loosening or re-describing a catalog entry never asks for a new decision; new criteria or a stricter class do. */
 export function currentConnectorDecision(plan: CaseConnector, connector: PolicyConnector, cycle: string) {

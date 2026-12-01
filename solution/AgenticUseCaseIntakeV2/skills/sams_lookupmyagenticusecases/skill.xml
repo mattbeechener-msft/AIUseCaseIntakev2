@@ -3,7 +3,7 @@
 
 Finds and explains the user's own agentic use case submissions with the Dataverse MCP server.
 
-**Required tool:** Dataverse MCP server `read_query` only. This skill never writes.
+**Required tool:** Dataverse MCP server `read_query` only. This skill never writes. If the user wants to change, correct or add information on a submission, follow the **Update my agentic use case** skill (`update-my-agentic-use-case`).
 
 ## Inputs
 - **Submitter email** (required). Take it from the user's session. If there is none, ask for it.
@@ -39,9 +39,9 @@ Finds and explains the user's own agentic use case submissions with the Datavers
 
      | Status | Meaning |
      |---|---|
-     | Submitted | Waiting for the CoE team |
+     | Submitted | Waiting for the CoE team; the user can still update it |
      | In review | Being assessed |
-     | Needs info | The reviewers asked a question; show `sams_infoneeded` and invite the user to reply by submitting an updated idea or contacting the CoE |
+     | Needs info | The reviewers asked a question; show `sams_infoneeded` and offer to add the answer to the idea (Update my agentic use case) or to contact the CoE |
      | Approved | Accepted for build |
      | In build | Being built |
      | Live | In use |

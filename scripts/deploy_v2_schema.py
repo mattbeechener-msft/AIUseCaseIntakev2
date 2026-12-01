@@ -17,6 +17,7 @@ from pathlib import Path
 from uuid import UUID
 
 import v2_schema_def as S
+from schema_def import CHOICES as BASE_CHOICES
 
 
 class DataverseError(RuntimeError):
@@ -294,9 +295,26 @@ class SchemaDeployment:
                 pending.append((logical, schema))
         return pending
 
+    def ensure_labels(self):
+        """Renamed option labels (S.RELABELED) are updated in place: the stored value, and every saved case, stays."""
+        self.relabeled = set()
+        for name, value in S.RELABELED:
+            label = dict(BASE_CHOICES[name][1])[value]
+            existing = self.client.optional(f"GlobalOptionSetDefinitions(Name='{name}')")
+            option = next((row for row in (existing or {}).get("Options", []) if row["Value"] == value), None)
+            if not option:
+                continue
+            current = {row["LanguageCode"]: row["Label"] for row in option["Label"]["LocalizedLabels"]}.get(1033)
+            if current != label:
+                self.change(f"Relabel choice option {name}.{value}: {current} -> {label}", "UpdateOptionValue", {
+                    "OptionSetName": name, "Value": value, "Label": S.label(label), "MergeLabels": False, "SolutionUniqueName": S.SOLUTION,
+                })
+                self.relabeled.add(name)
+
     def publish(self):
         entities = sorted({table["schema"].lower() for table in S.TABLES} | set(S.EXISTING_COLUMNS))
-        xml = "<importexportxml><entities>" + "".join(f"<entity>{name}</entity>" for name in entities) + "</entities><optionsets>" + "".join(f"<optionset>{name}</optionset>" for name in sorted(S.CHOICES)) + "</optionsets></importexportxml>"
+        optionsets = sorted(set(S.CHOICES) | getattr(self, "relabeled", set()))
+        xml = "<importexportxml><entities>" + "".join(f"<entity>{name}</entity>" for name in entities) + "</entities><optionsets>" + "".join(f"<optionset>{name}</optionset>" for name in optionsets) + "</optionsets></importexportxml>"
         if self.apply:
             self.client.call("POST", "PublishXml", {"ParameterXml": xml}, solution=False)
             self.output("[VERIFIED] PublishXml accepted for the listed v2 tables and choices.")
@@ -304,6 +322,7 @@ class SchemaDeployment:
     def run(self):
         self.ensure_solution()
         self.ensure_choices()
+        self.ensure_labels()
         self.ensure_tables()
         self.ensure_relationships()
         pending = self.ensure_keys()

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { connectorApprovalBlockers, connectorChecks, currentConnectorDecision, type CaseConnector, type PolicyConnector } from '../src/v2/connectorPolicy.ts';
+import { connectorApprovalBlockers, connectorChecks, currentConnectorDecision, suggestionsLoading, type CaseConnector, type PolicyConnector } from '../src/v2/connectorPolicy.ts';
 import { creditAnalysis } from '../src/v2/creditDefaults.ts';
 import { portfolioFixture } from '../src/v2/portfolio.fixture.ts';
 import type { UseCaseRecord } from '../src/domain.ts';
@@ -22,6 +22,16 @@ test('neither a green catalog row nor a case decision hides unconfirmed plan pro
   const row = { ...plan(), pending: true };
   assert.equal(connectorChecks([row], [catalog('approved-no-review')], 'cycle').pending.length, 1);
   assert.match(connectorApprovalBlockers([row], [catalog('approved-no-review')], 'cycle', true).join(' '), /processing/);
+});
+
+test('connector suggestions show as loading until one arrives for the submitted systems, never on a finished review', () => {
+  const open = { platform: 'ready' as const };
+  assert.equal(suggestionsLoading(open, false, 3, []), true, 'systems submitted, nothing written yet');
+  assert.equal(suggestionsLoading(open, false, 3, [{ source: 'platform' }]), true, 'a connector Solutioning added is not a suggestion');
+  assert.equal(suggestionsLoading(open, false, 3, [{ source: 'suggestion' }]), false);
+  assert.equal(suggestionsLoading(open, false, 0, []), false, 'no systems submitted means no suggestions to wait for');
+  assert.equal(suggestionsLoading(open, true, 0, []), true, 'the case is still being set up');
+  assert.equal(suggestionsLoading({ platform: 'completed' }, true, 3, []), false);
 });
 
 test('always-blocked policy wins over any case approval', () => {

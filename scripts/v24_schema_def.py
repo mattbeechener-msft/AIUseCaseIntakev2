@@ -28,6 +28,10 @@ CHOICES = {
 }
 EVENT_KINDS = ["submitted", "forecast", "stage", "note", "request", "response", "override", "connector", "decision", "reminder", "scores", "actuals"]
 
+# Options renamed after installation; deploy_v2_schema updates the label from schema_def.py in place (the value stays).
+# Microsoft renamed the GitHub Copilot harness to the Microsoft Copilot harness (Oct 2026).
+RELABELED = [("sams_agentictool", B + 4)]
+
 EXISTING_COLUMNS = {
     "sams_usecase": [
         ("ConnectorSummary", "Connectors (summary)", "string", {"max": 2000}),

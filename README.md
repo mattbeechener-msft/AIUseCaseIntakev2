@@ -11,8 +11,8 @@
 >
 > - **Data**: records created by the intake agent, the apps and the automation, and anything the agent
 >   does through the Dataverse MCP server with the signed-in user's permissions
-> - **Copilot Credit consumption**: the intake agent runs on the Copilot Studio **GitHub Copilot
->   harness**, which consumes Copilot Credits
+> - **Copilot Credit consumption**: the intake agent runs on the Copilot Studio **Microsoft Copilot
+>   harness** (formerly the GitHub Copilot harness), which consumes Copilot Credits
 > - **Database capacity**: Dataverse storage used by use cases, reviews, value tracking and history
 > - **Recommendations**: tool recommendations, value and ROI estimates and credit bands are **indicative
 >   planning estimates, not quotes, business cases, licensing advice or commitments**
@@ -42,7 +42,7 @@ Studio v2** code app until it is approved, approved with conditions, or declined
    about the problem, who it helps and how often. Questions stay in business terms, leaving technical
    detail to the Solutioning team, and "Not sure" is always fine.
 2. **Assess**: the agent plays back a summary and recommends one of seven options (Microsoft 365
-   Copilot, Copilot Cowork, Agent Builder, Copilot Studio on the Standard or GitHub Copilot harness,
+   Copilot, Copilot Cowork, Agent Builder, Copilot Studio on the Standard or Microsoft Copilot harness,
    Microsoft Foundry, or *no agent needed (Power Automate)*). It estimates the value and the Copilot
    Credit band, and lists the systems the agent would connect to.
 3. **Submit**: once the user confirms, the agent saves the case through the **Dataverse MCP server** and
@@ -116,7 +116,7 @@ who gets notified.
 | --- | --- |
 | **Dataverse** | Use cases and target systems from v1, plus tables for domain reviews, the connector catalog, connector assessments, business outcomes, finance estimates and cost lines, post-go-live actuals, information requests, notifications, case activity and notes, and configuration |
 | **Security model** | Five owner teams with roles and column security profiles (created for you by First-run Setup) and the *Agentic Use Case Submitter* role. See [docs/ROLES-AND-ACCESS.md](docs/ROLES-AND-ACCESS.md) |
-| **Copilot Studio agent** | *Agentic Use Case Intake* on the GitHub Copilot harness with Entra ID sign-in. Five skills (interview, assessment, save, look up, update my idea), a plain-language glossary as knowledge, and two tools: **Dataverse MCP Server** and Office 365 Users **Get my profile (V2)** |
+| **Copilot Studio agent** | *Agentic Use Case Intake* on the Microsoft Copilot harness with Entra ID sign-in. Five skills (interview, assessment, save, look up, update my idea), a plain-language glossary as knowledge, and two tools: **Dataverse MCP Server** and Office 365 Users **Get my profile (V2)** |
 | **Code app** | *Agentic Use Case Studio v2* (React + TypeScript), **included in the solution**: My reviews, All use cases with Export to Excel, the case workspace, Insights (portfolio, Value & ROI, Security), the connector catalog with an Excel round trip, Configuration and First-run Setup |
 | **Model-driven app** | *Agentic Use Case Hub*, the back office: forms, views, charts and a dashboard |
 | **Cloud flows** | 22 flows: enrolment, the review coordinator and validators, connector plan and policy changes, delivery status, requester updates, reminders, notifications and First-run Setup |
@@ -129,7 +129,7 @@ who gets notified.
 packages/           Managed and unmanaged solution zips + deployment settings template
 solution/           Unpacked Dataverse solution source (tables, apps, flows, agent, roles)
 code-app/           React + TypeScript + Vite source for Agentic Use Case Studio v2
-agent/              Copilot Studio agent source (GitHub Copilot harness YAML)
+agent/              Copilot Studio agent source (Microsoft Copilot harness YAML)
 skills/             Source of the agent's save, look-up and update skills (SKILL.md + resources)
 rubric/             Source of truth for the tool-selection, value and credit rubrics, interview and glossary
 evals/              Single-turn test set for the Copilot Studio Evaluate tab + end-to-end personas
@@ -145,7 +145,7 @@ screenshots/        Screenshots used in this README
 - A Power Platform environment with Dataverse, and the System Administrator role to import
 - **Power Apps code apps** turned on for the environment (Power Platform admin center › your environment
   › Settings › Features)
-- **Copilot Studio** with capacity for agents on the **GitHub Copilot harness** (usage-based Copilot Credits)
+- **Copilot Studio** with capacity for agents on the **Microsoft Copilot harness** (usage-based Copilot Credits)
 - The **Dataverse MCP server** allowed for Copilot Studio (on by default)
 - [Power Platform CLI](https://aka.ms/pac/install) if you import from the command line
 
@@ -203,7 +203,7 @@ for reference and customization.
 6. **Share the apps.** Share *Agentic Use Case Studio v2* and *Agentic Use Case Hub* with submitters and
    reviewers.
 7. **Set a credit cap.** In the Power Platform admin center, allocate and cap Copilot Credits for the
-   agent. It's listed under the **GitHub Copilot** harness.
+   agent. It's listed under the **Microsoft Copilot** harness.
 8. **Go live.** When you're happy, turn off test mode in Configuration so emails reach requesters.
 
 More detail, including upgrades and troubleshooting, is in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
@@ -257,7 +257,7 @@ skipped before anything changes.
 
 ## Notes and limitations
 
-- **This harness charges for every turn.** Agents on the GitHub Copilot harness consume Copilot Credits
+- **This harness charges for every turn.** Agents on the Microsoft Copilot harness consume Copilot Credits
   for build, test, evaluation and every conversation. Cap the agent.
 - **Security relies on Dataverse.** The agent calls Dataverse **as the signed-in user** through an
   allowed list of MCP tools, so the *Submitter* role is the real boundary: submitters create and read

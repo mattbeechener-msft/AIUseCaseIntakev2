@@ -11,7 +11,7 @@ upgrading an existing environment from source, and troubleshooting.
 | --- | --- |
 | You're a System Administrator in the target environment | Power Platform admin center › Manage › Environments › your environment › Users |
 | **Power Apps code apps** are on | Power Platform admin center › your environment › Settings › Product › Features › *Power Apps code apps* |
-| Copilot Studio can use the **GitHub Copilot harness**, and you have Copilot Credits | Power Platform admin center › Billing and Copilot Studio settings |
+| Copilot Studio can use the **Microsoft Copilot harness**, and you have Copilot Credits | Power Platform admin center › Billing and Copilot Studio settings |
 | Your data policies allow Dataverse, Office 365 Users, Office 365 Outlook and Microsoft Teams together | Power Platform admin center › Security › Data and privacy › Data policies |
 
 ### Import
