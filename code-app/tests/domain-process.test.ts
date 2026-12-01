@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accessFromPrivileges } from '../src/v2/access.ts';
-import { BASE, checklistCount, completeAssessment, domainDecision, domainState, finalDecisionBlockers, reviewForDisplay, reviewsResolved, stageChecklists, updateChecklist, validateDomainReview, type AssessmentSnapshot, type DomainReview } from '../src/v2/assessmentModel.ts';
+import { BASE, checklistCount, completeAssessment, domainDecision, domainState, finalDecisionBlockers, reviewForDisplay, reviewProblems, reviewsResolved, stageChecklists, updateChecklist, validateDomainReview, type AssessmentSnapshot, type DomainReview } from '../src/v2/assessmentModel.ts';
 
 const snapshot = (patch: Partial<AssessmentSnapshot> = {}): AssessmentSnapshot => ({
   cycle: 'current', requestKey: 'current', lifecycleStatus: BASE + 1, journeyVersion: 2, platform: 'completed', platformDecision: 'accepted', finance: 'not-pursued', financeDecision: null,
@@ -67,6 +67,13 @@ test('saved partial progress is allowed but stage completion requires every chec
   assert.doesNotThrow(() => validateDomainReview(review({ state: 'in-progress', checklist: [true, false, false, false], notes: '', decision: null })));
   assert.throws(() => validateDomainReview(review({ checklist: [true, true, true, false] })), /all four checklist/);
   assert.throws(() => validateDomainReview(review({ notes: '' })), /notes/);
+});
+
+test('every missing item is reported at once, outcome first, so one dialog lists them all', () => {
+  assert.deepEqual(reviewProblems(review({ domain: 'decision', decision: null, notes: ' ', requesterResponse: '' })), [
+    'Choose an outcome before completing this stage.', 'Provide accountable review notes.', 'Provide the requester-facing decision summary and next steps.',
+  ]);
+  assert.deepEqual(reviewProblems(review({ state: 'in-progress', notes: '', decision: null })), []);
 });
 
 test('requesting information needs notes and pauses rather than completes the process', () => {

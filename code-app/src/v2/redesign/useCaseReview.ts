@@ -50,8 +50,11 @@ export function useCaseReview(useCaseId: string, canReadReviews: boolean, paused
       if (!stopped) timer = setTimeout(() => void tick(), fast ? JOURNEY_SETUP_SYNC_MS : JOURNEY_SYNC_MS);
     }
     kick.current = () => void tick();
+    // Checks are skipped while the tab is hidden; returning to it catches up at once instead of at the next interval.
+    const returned = () => { if (document.visibilityState === 'visible') void tick(); };
+    document.addEventListener('visibilitychange', returned);
     void tick();
-    return () => { stopped = true; clearTimeout(timer); kick.current = () => undefined; };
+    return () => { stopped = true; clearTimeout(timer); kick.current = () => undefined; document.removeEventListener('visibilitychange', returned); };
   }, [load]);
 
   /** Saves the review. Completions, information requests and reopen requests return once the validation flow has applied

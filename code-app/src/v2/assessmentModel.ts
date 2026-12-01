@@ -125,18 +125,24 @@ export function rejectedRequest(review: Pick<DomainReview, 'processing' | 'proce
   return ['Not applied.', 'Domain processing failed.', 'Guided review processing failed.'].some(prefix => review.processing.startsWith(prefix)) ? review.processing : '';
 }
 
+/** Every reason a review can't be saved in its requested state, in the order a reviewer would fix them. */
+export function reviewProblems(review: DomainReview): string[] {
+  if (review.state === 'needs-reassessment') return review.notes.trim() ? [] : ['Say why this review is being reopened.'];
+  if (!['in-progress', 'needs-information', 'completed'].includes(review.state)) return ['Choose an allowed review action.'];
+  const completing = review.state === 'completed';
+  return [
+    completing && checklistCount(review.checklist) !== 4 && 'Complete all four checklist items before completing this stage.',
+    completing && review.domain !== 'security' && !review.decision && 'Choose an outcome before completing this stage.',
+    completing && review.decision === 'conditional' && !review.conditions.trim() && 'Conditional approval requires explicit conditions.',
+    completing && (review.domain === 'platform' || review.domain === 'decision') && review.decision === 'not-applicable' && 'Solutioning review and the final decision cannot be not applicable.',
+    review.state !== 'in-progress' && !review.notes.trim() && 'Provide accountable review notes.',
+    completing && review.domain === 'decision' && !review.requesterResponse.trim() && 'Provide the requester-facing decision summary and next steps.',
+  ].filter((problem): problem is string => Boolean(problem));
+}
+
 export function validateDomainReview(review: DomainReview) {
-  if (review.state === 'needs-reassessment') {
-    if (!review.notes.trim()) throw new Error('Say why this review is being reopened.');
-    return;
-  }
-  if (!['in-progress', 'needs-information', 'completed'].includes(review.state)) throw new Error('Choose an allowed review action.');
-  if (review.state !== 'in-progress' && !review.notes.trim()) throw new Error('Provide accountable review notes.');
-  if (review.state === 'completed' && checklistCount(review.checklist) !== 4) throw new Error('Complete all four checklist items before completing this stage.');
-  if (review.state === 'completed' && review.domain !== 'security' && !review.decision) throw new Error('Choose an outcome before completing this stage.');
-  if (review.state === 'completed' && review.decision === 'conditional' && !review.conditions.trim()) throw new Error('Conditional approval requires explicit conditions.');
-  if (review.state === 'completed' && (review.domain === 'platform' || review.domain === 'decision') && review.decision === 'not-applicable') throw new Error('Solutioning review and the final decision cannot be not applicable.');
-  if (review.domain === 'decision' && review.state === 'completed' && !review.requesterResponse.trim()) throw new Error('Provide the requester-facing decision summary and next steps.');
+  const [first] = reviewProblems(review);
+  if (first) throw new Error(first);
 }
 
 export function reviewsResolved(input: AssessmentSnapshot) {

@@ -3,7 +3,7 @@ import { useCallback, useRef, useState, useSyncExternalStore, type ReactNode } f
 import { connectorWork, connectorWorkNotice, connectorWorkVersion, subscribeConnectorWork, waitForConnectorWork } from '../connectorSync';
 import { CREDIT_LABELS, STATUS_LABELS, TOOL_LABELS, URGENCY_LABELS, AUDIENCE_LABELS, CHANNEL_LABELS, DATA_SOURCE_LABELS, SENSITIVITY_LABELS, creditBandFor, labelFor, labelsFor, type UseCaseRecord } from '../../domain';
 import type { DomainAccess } from '../access';
-import { decisionLabels, decisionLocked, finalDecisionBlockers, finalDecisionLabels, rejectedRequest, reviewDecisions, reviewForDisplay, updatePending, type AssessmentDomain, type AssessmentSnapshot, type DomainReview, type ReviewState } from '../assessmentModel';
+import { decisionLabels, decisionLocked, finalDecisionBlockers, finalDecisionLabels, rejectedRequest, reviewDecisions, reviewForDisplay, reviewProblems, updatePending, type AssessmentDomain, type AssessmentSnapshot, type DomainReview, type ReviewState } from '../assessmentModel';
 import { CaseConnectors } from '../ConnectorWorkspace';
 import { FinanceReviewStep } from '../FinanceReview';
 import { PlatformInputs, ScoreInputs, SecurityControls } from '../GuidedReview';
@@ -19,6 +19,8 @@ import { takeRequestedPane } from './deepLink';
 import { firstOpenStep, setUiStep, uiStepsDone } from './stepGroups';
 import { StepSaveContext } from './stepSave';
 import { useCaseReview } from './useCaseReview';
+import { describeSaveProblem, rejectedProblem, SaveBlocked, type SaveProblem } from './saveProblem';
+import { SaveProblemDialog } from './SaveProblemDialog';
 import './caseWorkspace.css';
 
 const STAGE_ICONS: Record<AssessmentDomain, GlyphName> = { platform: 'platform', security: 'security', finance: 'value', decision: 'flag' };
@@ -182,8 +184,8 @@ function stepBlockers(record: UseCaseRecord, snapshot: AssessmentSnapshot, domai
   ];
 }
 
-function StageWork({ record, domain, review, snapshot, editable, configuration, access, refreshed, contentChanged, reviewChanged, submit, notify }: {
-  record: UseCaseRecord; domain: AssessmentDomain; review: DomainReview | null; snapshot: AssessmentSnapshot; editable: boolean; configuration: ProductConfiguration | null; access: DomainAccess;
+function StageWork({ record, domain, review, snapshot, editable, recorded, configuration, access, refreshed, contentChanged, reviewChanged, submit, notify }: {
+  record: UseCaseRecord; domain: AssessmentDomain; review: DomainReview | null; snapshot: AssessmentSnapshot; editable: boolean; recorded: boolean; configuration: ProductConfiguration | null; access: DomainAccess;
   refreshed: () => Promise<void>; contentChanged: (value: boolean) => void; reviewChanged: (value: boolean) => void; submit: Submit; notify: (text: string) => void;
 }) {
   const stored = review ? reviewForDisplay(review, snapshot).checklist : [false, false, false, false];
@@ -192,7 +194,10 @@ function StageWork({ record, domain, review, snapshot, editable, configuration, 
   const [saved, setSaved] = useState<DomainReview | null>(draft);
   const [dirtyContent, setDirtyContent] = useState(false); const [dirtyReview, setDirtyReview] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState('');
+  const [problem, setProblem] = useState<SaveProblem | null>(null);
   const [busyKind, setBusyKind] = useState<SaveKind | null>(null);
+  // A second click before the first save has re-rendered the page is ignored, so one click is one submission.
+  const running = useRef(false);
   const [asking, setAsking] = useState(false);
   const [dismissed, setDismissed] = useState('');
   const controls = useRef<string | null>(null);
@@ -242,6 +247,8 @@ function StageWork({ record, domain, review, snapshot, editable, configuration, 
     return <><DecisionSummary record={record} snapshot={snapshot} /><ScoreInputs key={`${record.id}-scores-${record.valueScore}-${record.feasibilityScore}`} record={record} stage="decision" disabled={disabled} dirtyChanged={content} refreshed={refreshed} /></>;
   }
   async function run(kind: SaveKind, question = '') {
+    if (running.current) return;
+    running.current = true;
     setBusy(true); setError(''); setBusyKind(kind);
     try {
       // Connector changes confirm in the background; completing waits for them so the checks below see the result.
@@ -251,19 +258,20 @@ function StageWork({ record, domain, review, snapshot, editable, configuration, 
         if (left) throw new Error('Connector changes are still being confirmed after 90 seconds. The confirming flow may be busy; your entries are kept, so try again in a minute.');
         notify('');
       }
-      const blockers = stepBlockers(record, snapshot, domain, step, kind, draft, domain === 'security' && last ? controls.current : null);
-      if (blockers.length) throw new Error(blockers.join(' '));
+      const checklist = !draft ? null : kind === 'complete' ? [true, true, true, true] as DomainReview['checklist'] : kind === 'next' ? setUiStep(domain, draft.checklist, step, true) : draft.checklist;
+      const state: ReviewState = kind === 'complete' ? 'completed' : kind === 'info' ? 'needs-information' : 'in-progress';
+      const next = draft && checklist ? { ...draft, checklist, ...(kind === 'info' ? { notes: question } : {}) } : null;
+      // Everything that would stop this save is checked first and shown together, before anything is written.
+      const problems = [
+        ...stepBlockers(record, snapshot, domain, step, kind, draft, domain === 'security' && last ? controls.current : null),
+        ...(next && (kind === 'complete' || kind === 'info') ? reviewProblems({ ...next, state }) : []),
+        ...(next && domain === 'decision' && kind === 'complete' ? finalDecisionBlockers(snapshot, next.decision) : []),
+      ];
+      if (problems.length) throw new SaveBlocked([...new Set(problems)]);
       for (const save of [...savers.current.values()]) await save();
       content(false);
-      if (!draft || (kind === 'draft' && !dirtyReview)) { notify('Saved.'); return; }
-      const checklist = kind === 'complete' ? [true, true, true, true] as DomainReview['checklist'] : kind === 'next' ? setUiStep(domain, draft.checklist, step, true) : draft.checklist;
-      const state: ReviewState = kind === 'complete' ? 'completed' : kind === 'info' ? 'needs-information' : 'in-progress';
-      const next = { ...draft, checklist, ...(kind === 'info' ? { notes: question } : {}) };
-      if (domain === 'decision' && kind === 'complete') {
-        const blockers = finalDecisionBlockers(snapshot, next.decision);
-        if (blockers.length) throw new Error(blockers.join(' '));
-        if (!window.confirm(updatePending(snapshot) ? 'Record the updated final decision? The requester receives an Updated decision email if email is on.' : 'Record this final decision? To change it later, reopen the decision or the affected review.')) return;
-      }
+      if (!next || (kind === 'draft' && !dirtyReview)) { notify('Saved.'); return; }
+      if (domain === 'decision' && kind === 'complete' && !window.confirm(updatePending(snapshot) ? 'Record the updated final decision? The requester receives an Updated decision email if email is on.' : 'Record this final decision? To change it later, reopen the decision or the affected review.')) return;
       setDraft(next);
       // Step saves move on straight away and are confirmed in the background; completions wait for validation.
       const message = await submit(next, state, { background: (kind === 'next' && !last) || kind === 'draft' });
@@ -272,11 +280,23 @@ function StageWork({ record, domain, review, snapshot, editable, configuration, 
       notify(kind === 'info' ? 'Question sent. This review is paused as Needs information until the requester answers; you can keep working meanwhile.' : kind === 'next' && !last ? `${message} Next step opened.` : message);
       if (kind === 'next' && !last) go(step + 1);
       if (kind === 'complete') await refreshed();
-    } catch (failure) { setError(failure instanceof Error ? failure.message : 'The change could not be confirmed. The page keeps checking its recorded status.'); }
-    finally { setBusy(false); }
+    } catch (failure) {
+      const shown = describeSaveProblem(failure, 'The change could not be confirmed. The page keeps checking its recorded status.');
+      setError(shown.items.join(' ')); setProblem(shown);
+    }
+    finally { running.current = false; setBusy(false); }
   }
   const primary = last ? domain === 'decision' ? updatePending(snapshot) ? 'Re-record decision' : 'Record decision' : domain === 'platform' ? 'Complete & send to reviews' : `Complete ${STAGE_LABELS[domain]} review` : 'Save & continue';
+  const working = busyKind === 'complete' ? domain === 'decision' ? 'Recording the decision…' : `Completing the ${STAGE_LABELS[domain]} review…` : busyKind === 'info' ? 'Sending the question…' : 'Saving…';
   const rejected = rejectedRequest(review);
+  // A background check that rejects a step saved earlier pops up once, when it arrives (not again for an old rejection
+  // already on the page when it opened, or after the reviewer has edited since).
+  const rejectionKey = rejected && review ? review.processedRevision : '';
+  const [announced, setAnnounced] = useState(rejectionKey);
+  if (rejectionKey && rejectionKey !== announced) {
+    setAnnounced(rejectionKey);
+    if (dismissed !== rejectionKey) setProblem(rejectedProblem(rejected));
+  }
   const reopened = stageStatus(snapshot, domain).label === 'Needs reassessment' && review?.processing && !rejected && !review.processing.startsWith('Checklist and review validated') ? review.processing : '';
   const reopenable = !editable && !!review && canReopen(snapshot, access, domain);
   return <StepSaveContext.Provider value={register}>
@@ -289,6 +309,7 @@ function StageWork({ record, domain, review, snapshot, editable, configuration, 
       {reopened && <p className="cw-callout cw-reason"><Glyph name="alert" /><span><b>Why this review reopened:</b> {reopened}</span></p>}
       {domain === 'decision' && editable && updatePending(snapshot) && <p className="cw-callout cw-reason"><Glyph name="progress" /><span><b>Update pending.</b> The recorded decision ({snapshot.finalDecision ? finalDecisionLabels[snapshot.finalDecision] : 'previous'}) stays in place until you re-record it. Check the updated reviews, then record the decision again.</span></p>}
       {editable ? <div className="cw-todo" role="note"><Glyph name="list" /><div><b>What you need to do</b><ol>{STEP_TODO[domain][step].map(item => <li key={item}>{item}</li>)}</ol>{!last && <small>Then select <b>Save &amp; continue</b>.</small>}</div></div>
+        : recorded ? <p className="cw-callout cw-working" role="status"><span className="sync-spinner" aria-hidden="true" /><span><b>{domain === 'decision' ? 'Final decision recorded.' : `${STAGE_LABELS[domain]} review recorded.`}</b> The case is being updated. This usually takes about a minute and the page updates by itself; there is nothing more to select.</span></p>
         : <p className="cw-callout">{stageNote(snapshot, domain, access, !!review)}</p>}
       {inFlight > 0 && !(domain === 'platform' && step === 1) && !(domain === 'security' && step === 0) && <p className="cw-callout cw-working" role="status"><span className="sync-spinner" aria-hidden="true" /><span>{connectorWorkNotice(inFlight, last)}</span></p>}
       {reopenable && review && <ReopenPanel domain={domain} review={review} decided={Boolean(snapshot.decisionOn)} submit={submit} notify={notify} />}
@@ -297,13 +318,14 @@ function StageWork({ record, domain, review, snapshot, editable, configuration, 
       {last && review?.appliedNotes && <details className="journey-evidence"><summary>Recorded review notes</summary><p>{review.appliedNotes}</p>{review.appliedConditions && <p>Conditions: {review.appliedConditions}</p>}{review.reviewer && <small>{review.reviewer}{review.reviewedOn ? ` · ${new Date(review.reviewedOn).toLocaleString()}` : ''}</small>}</details>}
       {error && <p className="guided-error" role="alert">{error}</p>}
       {!error && rejected && dismissed !== review?.processedRevision && <p className="guided-error" role="alert">A saved change was not accepted: {rejected}</p>}
+      {problem && <SaveProblemDialog problem={problem} close={() => setProblem(null)} />}
       {editable && asking && draft && <AskPanel initial={review?.state === 'needs-information' ? review.appliedNotes : ''} busy={busy} configuration={configuration} send={question => void run('info', question)} cancel={() => setAsking(false)} />}
-      {editable && <footer className="cw-actionbar">
-        <span className="cw-muted">{busy ? busyKind === 'complete' ? 'Recording and checking the outcome. This usually takes 5–15 seconds.' : 'Saving…' : dirtyContent || dirtyReview ? 'Unsaved changes' : 'All changes saved'}</span>
+      {editable && <footer className={`cw-actionbar${busy ? ' is-busy' : ''}`} aria-busy={busy}>
+        <span className={busy ? 'cw-busy' : 'cw-muted'} role="status">{busy ? <><span className="sync-spinner" aria-hidden="true" /><span><b>{working}</b>{busyKind === 'complete' ? ' Checking it usually takes 5–15 seconds. Please wait; there is no need to select the button again.' : ''}</span></> : dirtyContent || dirtyReview ? 'Unsaved changes' : 'All changes saved'}</span>
         <div>
           {draft && !asking && <button type="button" className="btn ghost" disabled={busy} onClick={() => { setAsking(true); setError(''); }} title="Pause this review and ask the requester a question. It is emailed to them and shown by the intake agent."><Glyph name="help" />Needs information</button>}
           <button type="button" className="btn" disabled={busy} onClick={() => void run('draft')}>Save draft</button>
-          <button type="button" className="btn primary" disabled={busy || !draft} onClick={() => void run(last ? 'complete' : 'next')}><Glyph name="check" />{busy ? 'Saving…' : primary}</button>
+          <button type="button" className="btn primary" disabled={busy || !draft} onClick={() => void run(last ? 'complete' : 'next')}>{busy ? <span className="sync-spinner" aria-hidden="true" /> : <Glyph name="check" />}{busy ? working : primary}</button>
         </div>
       </footer>}
     </div>
@@ -360,13 +382,14 @@ export function CaseWorkspace({ record, access, refreshed, dirtyChanged, back, b
   const tool = record.finalTool ?? record.recommendedTool;
   const band = creditBandFor(record.estimatedMonthlyCredits);
   const review = reviewFor(focus);
-  const editable = ownsStage(view, focus) && canWork(snapshot, access, focus) && !!review;
-  const lifecycle = snapshot.lifecycleStatus ?? record.status;
-  const pending = updatePending(snapshot);
-  const approved = deliveryOpen(snapshot, lifecycle);
   const completedReview = (domain: AssessmentDomain) => { const row = reviewFor(domain); return row && row.state === 'completed' && !rejectedRequest(row) ? row : null; };
   const handoff = handoffMessage(snapshot, completedReview);
   const handingOff = handoffStages(snapshot, completedReview);
+  // A review that was just recorded stays locked while the coordinator hands it off, so it can't be submitted twice.
+  const editable = ownsStage(view, focus) && canWork(snapshot, access, focus) && !!review && !handingOff.includes(focus);
+  const lifecycle = snapshot.lifecycleStatus ?? record.status;
+  const pending = updatePending(snapshot);
+  const approved = deliveryOpen(snapshot, lifecycle);
   return <section className="cw-case">
     <header className="cw-casehead">
       <button type="button" className="btn ghost" onClick={back}><Glyph name="back" />{backLabel}</button>
@@ -392,7 +415,7 @@ export function CaseWorkspace({ record, access, refreshed, dirtyChanged, back, b
     <Tracker snapshot={snapshot} view={view} focus={focus} select={select} handingOff={handingOff} />
     <div className="cw-casebody">
       <div className="cw-work">
-        {ownsStage(view, focus) ? <StageWork key={`${focus}-${review?.id ?? 'none'}`} record={record} domain={focus} review={review} snapshot={snapshot} editable={editable} configuration={configuration} access={access} refreshed={refreshed} contentChanged={contentChanged} reviewChanged={reviewChanged} submit={submit} notify={setMessage} />
+        {ownsStage(view, focus) ? <StageWork key={`${focus}-${review?.id ?? 'none'}`} record={record} domain={focus} review={review} snapshot={snapshot} editable={editable} recorded={handingOff.includes(focus)} configuration={configuration} access={access} refreshed={refreshed} contentChanged={contentChanged} reviewChanged={reviewChanged} submit={submit} notify={setMessage} />
           : <OtherTeam record={record} domain={focus} snapshot={snapshot} />}
       </div>
       <CasePanes record={record} access={access} initial={initialPane} lifecycle={lifecycle} version={`${snapshot.counts.platform}${snapshot.counts.security}${snapshot.counts.finance}${snapshot.counts.decision}${snapshot.decisionOn ?? ''}${snapshot.decision}${lifecycle ?? ''}`} />

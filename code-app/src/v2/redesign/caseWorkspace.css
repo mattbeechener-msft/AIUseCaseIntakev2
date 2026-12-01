@@ -209,3 +209,17 @@
 .cw-projectactual { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--cp-border); border-radius: 10px; }
 .cw-projectactual__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin: 8px 0 0; padding: 0; border: 0; }
 .cw-projectactual__row .cw-field { min-width: 180px; }
+
+/* Save problems: a modal alert that can't be missed; the message also stays inline after it closes. */
+.cw-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, #000 45%, transparent); }
+.cw-modal__box { display: grid; gap: 12px; width: min(520px, 100%); padding: 18px 20px; border: 1px solid color-mix(in srgb, var(--cp-danger) 45%, var(--cp-border)); border-top: 4px solid var(--cp-danger); border-radius: 12px; background: var(--cp-panel-strong); color: var(--cp-text); box-shadow: var(--cp-shadow); }
+.cw-modal__box h2 { display: flex; gap: 8px; align-items: center; margin: 0; font-size: 17px; }
+.cw-modal__box h2 svg { width: 20px; height: 20px; flex: none; color: var(--cp-danger); }
+.cw-modal__box ul { display: grid; gap: 6px; margin: 0 0 10px; padding-left: 20px; font-size: 14px; }
+.cw-modal__message { margin: 0 0 10px !important; color: var(--cp-text) !important; font-size: 14px !important; }
+.cw-modal__box p { margin: 0; color: var(--cp-text-muted); font-size: 13px; }
+.cw-modal__actions { display: flex; justify-content: flex-end; }
+/* A save in progress is obvious: the action bar turns blue and says what is happening. */
+.cw-actionbar.is-busy { border-top-color: var(--cp-link); background: color-mix(in srgb, var(--cp-link) 10%, var(--cp-surface)); }
+.cw-busy { display: inline-flex; flex: 1 1 280px; gap: 8px; align-items: center; color: var(--cp-text); font-size: 13.5px; }
+.cw-actionbar .btn .sync-spinner { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }.btn.primary .sync-spinner { border-color: color-mix(in srgb, #fff 40%, transparent); border-top-color: #fff; }

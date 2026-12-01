@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { canReopen, canWork, defaultFocus, defaultView, deliveryOpen, handoffMessage, handoffStages, ownsStage, preparing, stageStatus, STEP_TITLES, STEP_TODO, viewOptions } from '../src/v2/redesign/caseModel.ts';
 import { STEP_GROUPS } from '../src/v2/redesign/stepGroups.ts';
+import { describeSaveProblem, rejectedProblem, SaveBlocked } from '../src/v2/redesign/saveProblem.ts';
 import { activitySource, forecastActivity, hoursActivity, scoreActivity, timeline, type CaseActivity, type CaseNote } from '../src/v2/redesign/caseEvents.ts';
 import { revisedCreditDrivers } from '../src/v2/creditDefaults.ts';
 import { reviewTeamCandidates } from '../src/v2/productModel.ts';
@@ -179,4 +180,15 @@ test('reviewer changes become Activity entries only when the value changed', () 
   const forecast = forecastActivity(null, 30000, ' 200 invoices x 150 credits ');
   assert.deepEqual([forecast?.kind, forecast?.team, forecast?.title, forecast?.detail], ['forecast', 'platform', 'Solutioning revised the credit forecast to 30,000 credits / month', 'Was unknown credits / month. 200 invoices x 150 credits']);
   assert.equal(activitySource({ kind: 'forecast', title: forecast?.title ?? '' }), null, 'named for the reviewer who saved it, not the intake agent');
+});
+
+test('a save problem lists what to fix, or says plainly that nothing was saved', () => {
+  const blocked = describeSaveProblem(new SaveBlocked(['Choose an outcome.', 'Add your review notes.']), 'fallback');
+  assert.equal(blocked.title, 'Fix this before you continue');
+  assert.deepEqual(blocked.items, ['Choose an outcome.', 'Add your review notes.']);
+  assert.match(blocked.hint, /nothing is lost.*Fix these/);
+  const failed = describeSaveProblem(new Error(' Dataverse did not confirm the update. '), 'fallback');
+  assert.deepEqual([failed.title, failed.items], ['This wasn’t saved', ['Dataverse did not confirm the update.']]);
+  assert.deepEqual(describeSaveProblem('boom', 'The change could not be confirmed.').items, ['The change could not be confirmed.']);
+  assert.match(rejectedProblem('Not applied. The checklist is incomplete.').hint, /was saved/);
 });
