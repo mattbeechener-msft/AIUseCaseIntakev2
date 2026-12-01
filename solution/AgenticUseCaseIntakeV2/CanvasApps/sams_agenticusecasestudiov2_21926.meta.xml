@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<CanvasApp xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>sams_agenticusecasestudiov2_21926</Name>
+  <AppVersion>2026-12-01T03:31:40Z</AppVersion>
+  <Status>Ready</Status>
+  <CreatedByClientVersion>0.0.0.0</CreatedByClientVersion>
+  <MinClientVersion>0.0.0.0</MinClientVersion>
+  <Tags>{}</Tags>
+  <IsCdsUpgraded>0</IsCdsUpgraded>
+  <GalleryItemId xsi:nil="true"></GalleryItemId>
+  <BackgroundColor>RGBA(255,255,255,1)</BackgroundColor>
+  <DisplayName>Agentic Use Case Studio v2</DisplayName>
+  <Description>Version 2: initiative value, realized benefits, and configurable security review.</Description>
+  <CommitMessage xsi:nil="true"></CommitMessage>
+  <Publisher></Publisher>
+  <AuthorizationReferences>[]</AuthorizationReferences>
+  <ConnectionReferences>{}</ConnectionReferences>
+  <DatabaseReferences>{"default.cds":{"databaseDetails":{"referenceType":"Environmental","environmentName":"default.cds","overrideValues":{"status":"NotSpecified","environmentVariableName":""}},"dataSources":{"agenticusecases":{"entitySetName":"sams_usecases","logicalName":"sams_usecase"},"targetsystems":{"entitySetName":"sams_usecasesystems","logicalName":"sams_usecasesystem"},"roiconfigurations":{"entitySetName":"sams_roiconfigurations","logicalName":"sams_roiconfiguration"},"initiativemonthlyactuals":{"entitySetName":"sams_roiactuals","logicalName":"sams_roiactual"},"businessoutcomes":{"entitySetName":"sams_businessoutcomes","logicalName":"sams_businessoutcome"},"securitydecisionrequests":{"entitySetName":"sams_securitydecisionrequests","logicalName":"sams_securitydecisionrequest"},"connectors":{"entitySetName":"sams_connectors","logicalName":"sams_connector"},"governanceclasses":{"entitySetName":"sams_governanceclasses","logicalName":"sams_governanceclass"},"governancerules":{"entitySetName":"sams_governancerules","logicalName":"sams_governancerule"},"securityreviews":{"entitySetName":"sams_securityreviews","logicalName":"sams_securityreview"},"connectorassessments":{"entitySetName":"sams_connectorassessments","logicalName":"sams_connectorassessment"},"currencies":{"entitySetName":"transactioncurrencies","logicalName":"transactioncurrency"},"environmentvariabledefinitions":{"entitySetName":"environmentvariabledefinitions","logicalName":"environmentvariabledefinition"},"environmentvariablevalues":{"entitySetName":"environmentvariablevalues","logicalName":"environmentvariablevalue"},"environment_39a902ba":{"entitySetName":"Environment","logicalName":"environment_39a902ba"},"user":{"entitySetName":"systemusers","logicalName":"systemuser"},"privileges":{"entitySetName":"privileges","logicalName":"privilege"},"productconfigurations":{"entitySetName":"sams_productconfigurations","logicalName":"sams_productconfiguration"},"initiativefinancialestimates":{"entitySetName":"sams_financeestimates","logicalName":"sams_financeestimate"},"domainreviews":{"entitySetName":"sams_domainreviews","logicalName":"sams_domainreview"},"notificationdeliveries":{"entitySetName":"sams_notificationdeliveries","logicalName":"sams_notificationdelivery"},"teams":{"entitySetName":"teams","logicalName":"team"},"caseactivity":{"entitySetName":"sams_caseevents","logicalName":"sams_caseevent"},"casenotes":{"entitySetName":"sams_casenotes","logicalName":"sams_casenote"},"informationrequests":{"entitySetName":"sams_inforequests","logicalName":"sams_inforequest"},"financecostlines":{"entitySetName":"sams_financecostlines","logicalName":"sams_financecostline"}}}}</DatabaseReferences>
+  <AppComponents>[]</AppComponents>
+  <AppComponentDependencies>[]</AppComponentDependencies>
+  <CanConsumeAppPass>1</CanConsumeAppPass>
+  <CanvasAppType>4</CanvasAppType>
+  <BypassConsent>0</BypassConsent>
+  <AdminControlBypassConsent>0</AdminControlBypassConsent>
+  <EmbeddedApp xsi:nil="true"></EmbeddedApp>
+  <IntroducedVersion>1.0</IntroducedVersion>
+  <CdsDependencies>{"cdsdependencies":[{"logicalname":"sams_usecase","componenttype":1},{"logicalname":"sams_usecasesystem","componenttype":1},{"logicalname":"sams_roiconfiguration","componenttype":1},{"logicalname":"sams_roiactual","componenttype":1},{"logicalname":"sams_businessoutcome","componenttype":1},{"logicalname":"sams_securitydecisionrequest","componenttype":1},{"logicalname":"sams_connector","componenttype":1},{"logicalname":"sams_governanceclass","componenttype":1},{"logicalname":"sams_governancerule","componenttype":1},{"logicalname":"sams_securityreview","componenttype":1},{"logicalname":"sams_connectorassessment","componenttype":1},{"logicalname":"transactioncurrency","componenttype":1},{"logicalname":"environmentvariabledefinition","componenttype":1},{"logicalname":"environmentvariablevalue","componenttype":1},{"logicalname":"systemuser","componenttype":1},{"logicalname":"privilege","componenttype":1},{"logicalname":"sams_productconfiguration","componenttype":1},{"logicalname":"sams_financeestimate","componenttype":1},{"logicalname":"sams_domainreview","componenttype":1},{"logicalname":"sams_notificationdelivery","componenttype":1},{"logicalname":"team","componenttype":1},{"logicalname":"sams_caseevent","componenttype":1},{"logicalname":"sams_casenote","componenttype":1},{"logicalname":"sams_inforequest","componenttype":1},{"logicalname":"sams_financecostline","componenttype":1}]}</CdsDependencies>
+  <IsCustomizable>1</IsCustomizable>
+  <CodeAppPackageUris>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/index.html_ContentType_text/html</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/LegacyAssessmentJourney-YThDVFcz.js_ContentType_application/javascript</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/LegacyValueWorkspace-Cg4kSHDL.js_ContentType_application/javascript</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/SecurityWorkspace-B66qiigx.js_ContentType_application/javascript</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/index-BGoMIc1E.css_ContentType_text/css</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/index-GG5pzLcB.js_ContentType_application/javascript</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/assets/microsoftConnectors-Chm8GGP8.js_ContentType_application/javascript</CodeAppPackageUri>
+    <CodeAppPackageUri>/CanvasApps/sams_agenticusecasestudiov2_21926_CodeAppPackages/favicon.svg_ContentType_image/svg+xml</CodeAppPackageUri>
+  </CodeAppPackageUris>
+</CanvasApp>

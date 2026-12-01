@@ -1,0 +1,352 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sams_dataversegovernancev2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "2.2.0.0",
+      "parameters": {
+        "$authentication": {
+          "type": "SecureObject",
+          "defaultValue": {}
+        },
+        "$connections": {
+          "type": "Object",
+          "defaultValue": {}
+        }
+      },
+      "triggers": {
+        "Monthly_check_in": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Month",
+            "interval": 1,
+            "startTime": "2026-12-03T09:00:00",
+            "timeZone": "Eastern Standard Time"
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_configuration": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "sams_productconfigurations",
+              "$select": "sams_productconfigurationid,sams_revision,sams_securityenabled,sams_financeenabled,_sams_platformteamid_value,_sams_financeteamid_value,_sams_securityteamid_value,sams_appurl,sams_testonly,sams_testrecipient,sams_completionemailenabled,sams_emailsubject,sams_emailbody,sams_platformteamsenabled,sams_platformrecipients,sams_platformdestination,sams_platformteamsteam,sams_platformteamschannel,sams_platformteamschat,sams_securityteamsenabled,sams_securityrecipients,sams_securitydestination,sams_securityteamsteam,sams_securityteamschannel,sams_securityteamschat,sams_financeteamsenabled,sams_financerecipients,sams_financedestination,sams_financeteamsteam,sams_financeteamschannel,sams_financeteamschat",
+              "$filter": "sams_code eq 'default'"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {}
+        },
+        "Require_one_configuration": {
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@not(equals(length(body('List_configuration')?['value']),1))",
+              true
+            ]
+          },
+          "actions": {
+            "Stop_ProductConfiguration": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "ProductConfiguration",
+                  "message": "Exactly one saved product configuration is required. No process modes were guessed."
+                }
+              },
+              "runAfter": {}
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "List_configuration": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Configuration": {
+          "type": "Compose",
+          "inputs": "@first(body('List_configuration')?['value'])",
+          "runAfter": {
+            "Require_one_configuration": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Reporting_month": {
+          "type": "Compose",
+          "inputs": "@formatDateTime(addToTime(startOfMonth(utcNow()),-1,'Month'),'yyyy-MM-01')",
+          "runAfter": {
+            "Configuration": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Reporting_label": {
+          "type": "Compose",
+          "inputs": "@formatDateTime(addToTime(startOfMonth(utcNow()),-1,'Month'),'MMMM yyyy')",
+          "runAfter": {
+            "Reporting_month": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Actuals_destination": {
+          "type": "Compose",
+          "inputs": "@if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_financedestination'],726410000))",
+          "runAfter": {
+            "Reporting_label": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Actuals_recipients": {
+          "type": "Compose",
+          "inputs": "@if(equals(outputs('Configuration')?['sams_testonly'],true),createArray(outputs('Configuration')?['sams_testrecipient']),if(equals(outputs('Actuals_destination'),726410000),split(replace(coalesce(outputs('Configuration')?['sams_financerecipients'],''),',',';'),';'),createArray(if(equals(outputs('Actuals_destination'),726410001),outputs('Configuration')?['sams_financeteamschannel'],outputs('Configuration')?['sams_financeteamschat']))))",
+          "runAfter": {
+            "Actuals_destination": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Finance_alerts_enabled": {
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@and(equals(outputs('Configuration')?['sams_financeenabled'],true),equals(outputs('Configuration')?['sams_financeteamsenabled'],true))",
+              true
+            ]
+          },
+          "actions": {
+            "List_live_cases": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "$select": "sams_usecaseid,sams_usecasenumber,sams_name,sams_assessmentcycle",
+                  "$filter": "sams_status eq 726410006 and statecode eq 0",
+                  "$orderby": "sams_usecasenumber asc",
+                  "$top": 500
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "For_each_live_case": {
+              "type": "Foreach",
+              "foreach": "@body('List_live_cases')?['value']",
+              "actions": {
+                "Find_live_estimate": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords"
+                    },
+                    "parameters": {
+                      "entityName": "sams_financeestimates",
+                      "$select": "sams_golivemonth",
+                      "$filter": "sams_authoritativecase eq '@{items('For_each_live_case')?['sams_usecaseid']}'",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                },
+                "Find_reported_month": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords"
+                    },
+                    "parameters": {
+                      "entityName": "sams_roiactuals",
+                      "$select": "sams_roiactualid",
+                      "$filter": "_sams_usecaseid_value eq @{items('For_each_live_case')?['sams_usecaseid']} and sams_period eq @{outputs('Reporting_month')} and sams_validated eq true",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Find_live_estimate": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Remind_when_actuals_due": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@and(empty(body('Find_reported_month')?['value']),or(empty(first(body('Find_live_estimate')?['value'])?['sams_golivemonth']),lessOrEquals(take(string(coalesce(first(body('Find_live_estimate')?['value'])?['sams_golivemonth'],'')),10),outputs('Reporting_month'))))",
+                      true
+                    ]
+                  },
+                  "actions": {
+                    "For_each_actuals_recipient": {
+                      "type": "Foreach",
+                      "foreach": "@outputs('Actuals_recipients')",
+                      "actions": {
+                        "Actuals_reminder_key": {
+                          "type": "Compose",
+                          "inputs": "@concat(items('For_each_live_case')?['sams_usecaseid'],'|actuals-due|',outputs('Reporting_month'),'|',toLower(trim(coalesce(items('For_each_actuals_recipient'),''))))",
+                          "runAfter": {}
+                        },
+                        "Existing_actuals_reminder": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "connectionName": "shared_commondataserviceforapps",
+                              "connectionReferenceName": "shared_commondataserviceforapps",
+                              "operationId": "ListRecords"
+                            },
+                            "parameters": {
+                              "entityName": "sams_notificationdeliveries",
+                              "$select": "sams_notificationdeliveryid",
+                              "$filter": "sams_eventkey eq '@{replace(outputs('Actuals_reminder_key'),'''','''''')}'"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          },
+                          "runAfter": {
+                            "Actuals_reminder_key": [
+                              "Succeeded"
+                            ]
+                          }
+                        },
+                        "Queue_actuals_reminder_once": {
+                          "type": "If",
+                          "expression": {
+                            "equals": [
+                              "@equals(length(body('Existing_actuals_reminder')?['value']),0)",
+                              true
+                            ]
+                          },
+                          "actions": {
+                            "Create_actuals_reminder": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "connectionName": "shared_commondataserviceforapps",
+                                  "connectionReferenceName": "shared_commondataserviceforapps",
+                                  "operationId": "CreateRecord"
+                                },
+                                "parameters": {
+                                  "entityName": "sams_notificationdeliveries",
+                                  "item/sams_name": "@concat(coalesce(items('For_each_live_case')?['sams_usecasenumber'],'Use case'),' / actuals due')",
+                                  "item/sams_eventkey": "@outputs('Actuals_reminder_key')",
+                                  "item/sams_cycle": "@items('For_each_live_case')?['sams_assessmentcycle']",
+                                  "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',items('For_each_live_case')?['sams_usecaseid'],')')",
+                                  "item/sams_event": "actuals-due",
+                                  "item/sams_domain": 726410002,
+                                  "item/sams_channel": 726410000,
+                                  "item/sams_recipient": "@if(equals(outputs('Actuals_destination'),726410000),toLower(trim(items('For_each_actuals_recipient'))),null)",
+                                  "item/sams_destination": "@outputs('Actuals_destination')",
+                                  "item/sams_team": "@if(equals(outputs('Actuals_destination'),726410001),outputs('Configuration')?['sams_financeteamsteam'],null)",
+                                  "item/sams_channelid": "@if(equals(outputs('Actuals_destination'),726410001),outputs('Configuration')?['sams_financeteamschannel'],null)",
+                                  "item/sams_chat": "@if(equals(outputs('Actuals_destination'),726410002),outputs('Configuration')?['sams_financeteamschat'],null)",
+                                  "item/sams_subject": "@concat(if(equals(outputs('Configuration')?['sams_testonly'],true),'Delivery preview - ',''),'Actuals due: ',coalesce(items('For_each_live_case')?['sams_usecasenumber'],''),' – ',outputs('Reporting_label'))",
+                                  "item/sams_message": "@concat('Monthly actuals due for ',outputs('Reporting_label'),decodeUriComponent('%0A'),coalesce(items('For_each_live_case')?['sams_usecasenumber'],''),' · ',coalesce(items('For_each_live_case')?['sams_name'],''),decodeUriComponent('%0A'),decodeUriComponent('%0A'),'Open the case and choose Actuals. Record last month''s measured hours, cashable benefit, costs and evidence, then tick that the period is validated.')",
+                                  "item/sams_deliverystate": 726410000,
+                                  "item/sams_istest": "@equals(outputs('Configuration')?['sams_testonly'],true)"
+                                },
+                                "authentication": "@parameters('$authentication')",
+                                "retryPolicy": {
+                                  "type": "none"
+                                }
+                              },
+                              "runAfter": {}
+                            }
+                          },
+                          "else": {
+                            "actions": {}
+                          },
+                          "runAfter": {
+                            "Existing_actuals_reminder": [
+                              "Succeeded"
+                            ]
+                          }
+                        }
+                      },
+                      "runtimeConfiguration": {
+                        "concurrency": {
+                          "repetitions": 1
+                        }
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Find_reported_month": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "runAfter": {
+                "List_live_cases": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "Actuals_recipients": [
+              "Succeeded"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,5 @@
+mcs.metadata:
+  componentName: save-agentic-use-case
+  description: "Saves a confirmed and assessed agentic use case to Dataverse: one use case row plus one target-system row per system, with exact choice values, then returns the AUC number."
+  schemaName: sams_AgenticUseCaseIntake.skill.save-agentic-use-case_Sv5c1R
+kind: InlineAgentSkill

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { assessPlacement, decisionBlockers, SECURITY_BASE as B, type Connector, type SecurityData, type SecurityReview, type Assessment } from '../src/v2/security.ts';
+const classes = [{ id: 'a', name: 'A', code: 'A', rank: 1, description: '' }, { id: 'b', name: 'B', code: 'B', rank: 2, description: '' }, { id: 'd', name: 'D', code: 'D', rank: 4, description: '' }];
+const connector = (): Connector => ({ id: 'connector', name: 'Sample connector', apiName: 'shared_sample', status: B, floorId: 'b', type: B, verified: true, documentation: '', source: 'Customer verified', rationale: 'Evidence' });
+const assessment = (): Assessment => ({ id: 'assessment', useCaseId: 'case', connectorId: 'connector', requestedClassId: 'd', floorId: 'b', reviewId: 'review', requiresReview: true, reason: 'Customer request', rules: '', error: '', confidence: B + 2, evidence: 'Verified' });
+const review = (): SecurityReview => ({ id: 'review', number: 'SR-1', useCaseId: 'case', status: B + 4, blocked: false, requiresReview: true, summary: '', guardrails: 'Controls', conditions: '', rules: '', reviewer: '', decisionDate: '' });
+const data = (): SecurityData => ({ classes, connectors: [connector()], assessments: [assessment()], reviews: [review()], rules: [], requests: [] });
+test('Higher classes inherit eligible connectors without lowering the minimum floor', () => { assert.equal(assessPlacement(connector(), 'd', classes).valid, true); });
+test('Below-floor placement is blocked regardless of ROI or urgency', () => { const result = assessPlacement(connector(), 'a', classes); assert.equal(result.blocked, true); assert.equal(result.valid, false); });
+test('Demonstration registry approval is not customer verification', () => { const row = connector(); row.verified = false; assert.equal(assessPlacement(row, 'd', classes).valid, false); });
+test('Unknown floor and unknown requested class require classification, not a silent low floor', () => { const row = connector(); row.floorId = null; assert.ok(assessPlacement(row, null, classes).reasons.length >= 2); });
+test('Blocked and retired registry entries cannot be approved by placement inheritance', () => { for (const status of [B + 3, B + 4]) { const row = connector(); row.status = status; assert.equal(assessPlacement(row, 'd', classes).blocked, true); } });
+test('A human approval requires at least one assessment and current valid placement', () => { assert.equal(decisionBlockers(review(), [], data()).length, 1); assert.equal(decisionBlockers(review(), [assessment()], data()).length, 0); });
+test('A blocked review or triage error prevents approval', () => { const r = review(); r.blocked = true; assert.ok(decisionBlockers(r, [assessment()], data()).length); const a = assessment(); a.error = 'Connector request failed'; assert.ok(decisionBlockers(review(), [a], data()).length); });

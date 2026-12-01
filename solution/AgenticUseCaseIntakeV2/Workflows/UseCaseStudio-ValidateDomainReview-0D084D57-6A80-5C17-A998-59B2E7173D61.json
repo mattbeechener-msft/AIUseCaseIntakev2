@@ -1,0 +1,354 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sams_dataversegovernancev2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "2.2.1.0",
+      "parameters": {
+        "$authentication": {
+          "type": "SecureObject",
+          "defaultValue": {}
+        },
+        "$connections": {
+          "type": "Object",
+          "defaultValue": {}
+        }
+      },
+      "triggers": {
+        "When_input_changes": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest": {
+                "entityname": "sams_domainreview",
+                "scope": 4,
+                "message": 3,
+                "filteringattributes": "sams_inputrevision"
+              }
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          },
+          "conditions": [
+            {
+              "expression": "@not(equals(triggerBody()?['sams_reviewprotocol'],3))"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "Get_domain_review": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "GetItem"
+            },
+            "parameters": {
+              "entityName": "sams_domainreviews",
+              "recordId": "@triggerBody()?['sams_domainreviewid']"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {}
+        },
+        "Current_unapplied_revision": {
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@and(not(empty(body('Get_domain_review')?['sams_inputrevision'])),equals(body('Get_domain_review')?['sams_inputrevision'],triggerBody()?['sams_inputrevision']),not(equals(body('Get_domain_review')?['sams_inputrevision'],body('Get_domain_review')?['sams_appliedrevision'])))",
+              true
+            ]
+          },
+          "actions": {
+            "Validate_revision": {
+              "type": "Scope",
+              "actions": {
+                "Get_case": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "GetItem"
+                    },
+                    "parameters": {
+                      "entityName": "sams_usecases",
+                      "recordId": "@body('Get_domain_review')?['sams_authoritativecase']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                },
+                "Get_requester": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "GetItem"
+                    },
+                    "parameters": {
+                      "entityName": "systemusers",
+                      "recordId": "@triggerBody()?['_modifiedby_value']",
+                      "$select": "internalemailaddress,domainname,isdisabled"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Get_case": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "List_final_placements": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords"
+                    },
+                    "parameters": {
+                      "entityName": "sams_connectorassessments",
+                      "$filter": "_sams_usecaseid_assessment_value eq @{body('Get_domain_review')?['sams_authoritativecase']}",
+                      "$select": "sams_connectorassessmentid,_sams_connectorid_assessment_value,_sams_requestedclassid_value,sams_aiconfidence,sams_inputrevision,sams_triageerror",
+                      "$expand": "sams_ConnectorId_Assessment($select=sams_name,sams_registrystatus,sams_humanverified,sams_illustrativeonly,sams_connectortype,_sams_minimumfloorid_value;$expand=sams_MinimumFloorId($select=sams_rank,sams_code)),sams_RequestedClassId($select=sams_rank,sams_code)"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Get_requester": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Invalid_final_placements": {
+                  "type": "Query",
+                  "inputs": {
+                    "from": "@body('List_final_placements')?['value']",
+                    "where": "@or(equals(item()?['sams_ConnectorId_Assessment']?['sams_illustrativeonly'],true),or(not(equals(item()?['sams_ConnectorId_Assessment']?['sams_humanverified'],true)),not(equals(item()?['sams_ConnectorId_Assessment']?['sams_registrystatus'],726410000)),equals(item()?['sams_ConnectorId_Assessment']?['sams_MinimumFloorId']?['sams_rank'],null),equals(item()?['sams_RequestedClassId']?['sams_rank'],null),less(int(coalesce(item()?['sams_RequestedClassId']?['sams_rank'],0)),int(coalesce(item()?['sams_ConnectorId_Assessment']?['sams_MinimumFloorId']?['sams_rank'],0))),not(empty(item()?['sams_triageerror']))))"
+                  },
+                  "runAfter": {
+                    "List_final_placements": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "List_final_security_reviews": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords"
+                    },
+                    "parameters": {
+                      "entityName": "sams_securityreviews",
+                      "$select": "sams_blocked",
+                      "$filter": "_sams_usecaseid_review_value eq @{body('Get_domain_review')?['sams_authoritativecase']}",
+                      "$orderby": "createdon desc",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Invalid_final_placements": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Final_security_review": {
+                  "type": "Compose",
+                  "inputs": "@if(empty(body('List_final_security_reviews')?['value']),json('{}'),first(body('List_final_security_reviews')?['value']))",
+                  "runAfter": {
+                    "List_final_security_reviews": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Validate_domain_request": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@and(equals(body('Get_domain_review')?['sams_authoritativecase'],body('Get_domain_review')?['_sams_usecaseid_value']),equals(body('Get_domain_review')?['sams_authoritativecycle'],body('Get_domain_review')?['sams_cycle']),equals(body('Get_domain_review')?['sams_authoritativedomain'],body('Get_domain_review')?['sams_domain']),equals(body('Get_domain_review')?['sams_authoritativecycle'],body('Get_case')?['sams_assessmentcycle']),equals(body('Get_case')?['sams_assessmentjourneyversion'],2),empty(body('Get_case')?['sams_decisionrecordedon']),contains(createArray(726410000,726410001,726410002,726410003),body('Get_domain_review')?['sams_authoritativedomain']),contains(createArray(726410002,726410003,726410004),body('Get_domain_review')?['sams_reviewstate']),or(equals(body('Get_domain_review')?['sams_reviewstate'],726410002),not(empty(trim(coalesce(body('Get_domain_review')?['sams_notes'],''))))),not(equals(body('Get_requester')?['isdisabled'],true)),or(equals(body('Get_domain_review')?['sams_authoritativedomain'],726410000),and(equals(body('Get_domain_review')?['sams_authoritativedomain'],726410001),equals(body('Get_case')?['sams_assessmentfinancerequired'],true),and(equals(body('Get_case')?['sams_platformreviewstate'],726410004),equals(body('Get_case')?['sams_platformchecklistcount'],4),contains(createArray(726410000,726410001),body('Get_case')?['sams_platformreviewdecision']))),and(equals(body('Get_domain_review')?['sams_authoritativedomain'],726410003),equals(body('Get_case')?['sams_assessmentsecurityrequired'],true),and(equals(body('Get_case')?['sams_platformreviewstate'],726410004),equals(body('Get_case')?['sams_platformchecklistcount'],4),contains(createArray(726410000,726410001),body('Get_case')?['sams_platformreviewdecision']))),and(equals(body('Get_domain_review')?['sams_authoritativedomain'],726410002),and(and(equals(body('Get_case')?['sams_platformreviewstate'],726410004),equals(body('Get_case')?['sams_platformchecklistcount'],4)),or(equals(body('Get_case')?['sams_platformreviewdecision'],726410002),and(or(not(equals(body('Get_case')?['sams_assessmentsecurityrequired'],true)),and(contains(createArray(726410000,726410005,726410006,726410007,726410008),body('Get_case')?['sams_securitystatus']),equals(body('Get_case')?['sams_securitycheckliststate'],726410004),equals(body('Get_case')?['sams_securitychecklistcount'],4))),or(not(equals(body('Get_case')?['sams_assessmentfinancerequired'],true)),and(equals(body('Get_case')?['sams_financereviewstate'],726410004),equals(body('Get_case')?['sams_financechecklistcount'],4)))))),empty(body('Get_domain_review')?['sams_reviewedon']))),or(not(equals(body('Get_domain_review')?['sams_reviewstate'],726410004)),and(equals(add(add(add(add(0,if(equals(body('Get_domain_review')?['sams_step1'],true),1,0)),if(equals(body('Get_domain_review')?['sams_step2'],true),1,0)),if(equals(body('Get_domain_review')?['sams_step3'],true),1,0)),if(equals(body('Get_domain_review')?['sams_step4'],true),1,0)),4),or(equals(body('Get_domain_review')?['sams_authoritativedomain'],726410003),contains(createArray(726410000,726410001,726410002,726410003),body('Get_domain_review')?['sams_reviewdecision'])))),not(and(equals(body('Get_domain_review')?['sams_authoritativedomain'],726410000),equals(body('Get_domain_review')?['sams_reviewstate'],726410004),equals(body('Get_domain_review')?['sams_reviewdecision'],726410003))),or(not(and(equals(body('Get_domain_review')?['sams_reviewstate'],726410004),equals(body('Get_domain_review')?['sams_reviewdecision'],726410001))),not(empty(trim(coalesce(body('Get_domain_review')?['sams_conditions'],''))))),or(not(and(equals(body('Get_domain_review')?['sams_authoritativedomain'],726410002),equals(body('Get_domain_review')?['sams_reviewstate'],726410004))),and(contains(createArray(726410000,726410001,726410002),body('Get_domain_review')?['sams_reviewdecision']),not(empty(trim(coalesce(body('Get_domain_review')?['sams_requesterresponse'],'')))),or(equals(body('Get_domain_review')?['sams_reviewdecision'],726410002),and(not(or(equals(body('Get_case')?['sams_platformreviewdecision'],726410002),and(equals(body('Get_case')?['sams_assessmentfinancerequired'],true),equals(body('Get_case')?['sams_financereviewdecision'],726410002)),and(equals(body('Get_case')?['sams_assessmentsecurityrequired'],true),equals(body('Get_case')?['sams_securitystatus'],726410007)))),or(not(equals(body('Get_case')?['sams_assessmentsecurityrequired'],true)),and(equals(outputs('Final_security_review')?['sams_blocked'],false),greater(length(body('List_final_placements')?['value']),0),equals(length(body('Invalid_final_placements')),0),empty(body('List_final_placements')?['@odata.nextLink']))),or(not(or(equals(body('Get_case')?['sams_platformreviewdecision'],726410001),and(equals(body('Get_case')?['sams_assessmentfinancerequired'],true),equals(body('Get_case')?['sams_financereviewdecision'],726410001)),and(equals(body('Get_case')?['sams_assessmentsecurityrequired'],true),equals(body('Get_case')?['sams_securitystatus'],726410006)))),equals(body('Get_domain_review')?['sams_reviewdecision'],726410001)))))))",
+                      true
+                    ]
+                  },
+                  "actions": {
+                    "Record_validated_revision": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "connectionName": "shared_commondataserviceforapps",
+                          "connectionReferenceName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord"
+                        },
+                        "parameters": {
+                          "entityName": "sams_domainreviews",
+                          "recordId": "@body('Get_domain_review')?['sams_domainreviewid']",
+                          "item/sams_appliedrevision": "@body('Get_domain_review')?['sams_inputrevision']",
+                          "item/sams_processedrevision": "@body('Get_domain_review')?['sams_inputrevision']",
+                          "item/sams_appliedstate": "@body('Get_domain_review')?['sams_reviewstate']",
+                          "item/sams_applieddecision": "@if(and(equals(body('Get_domain_review')?['sams_reviewstate'],726410004),not(equals(body('Get_domain_review')?['sams_authoritativedomain'],726410003))),body('Get_domain_review')?['sams_reviewdecision'],null)",
+                          "item/sams_appliednotes": "@if(equals(body('Get_domain_review')?['sams_reviewstate'],726410002),coalesce(body('Get_domain_review')?['sams_appliednotes'],''),body('Get_domain_review')?['sams_notes'])",
+                          "item/sams_appliedconditions": "@if(equals(body('Get_domain_review')?['sams_reviewstate'],726410004),body('Get_domain_review')?['sams_conditions'],body('Get_domain_review')?['sams_appliedconditions'])",
+                          "item/sams_appliedrequesterresponse": "@if(and(equals(body('Get_domain_review')?['sams_authoritativedomain'],726410002),equals(body('Get_domain_review')?['sams_reviewstate'],726410004)),body('Get_domain_review')?['sams_requesterresponse'],body('Get_domain_review')?['sams_appliedrequesterresponse'])",
+                          "item/sams_appliedstep1": "@equals(body('Get_domain_review')?['sams_step1'],true)",
+                          "item/sams_appliedstep2": "@equals(body('Get_domain_review')?['sams_step2'],true)",
+                          "item/sams_appliedstep3": "@equals(body('Get_domain_review')?['sams_step3'],true)",
+                          "item/sams_appliedstep4": "@equals(body('Get_domain_review')?['sams_step4'],true)",
+                          "item/sams_reviewedby": "@coalesce(body('Get_requester')?['internalemailaddress'],body('Get_requester')?['domainname'])",
+                          "item/sams_reviewedon": "@if(equals(body('Get_domain_review')?['sams_reviewstate'],726410004),utcNow(),null)",
+                          "item/sams_processingmessage": "Checklist progress and review saved."
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {}
+                    },
+                    "Recalculate_shared_stages": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "connectionName": "shared_commondataserviceforapps",
+                          "connectionReferenceName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord"
+                        },
+                        "parameters": {
+                          "entityName": "sams_usecases",
+                          "recordId": "@body('Get_domain_review')?['sams_authoritativecase']",
+                          "item/sams_assessmentrefreshrevision": "@guid()"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {
+                        "Record_validated_revision": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "Reject_domain_request": {
+                        "type": "OpenApiConnection",
+                        "inputs": {
+                          "host": {
+                            "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                            "connectionName": "shared_commondataserviceforapps",
+                            "connectionReferenceName": "shared_commondataserviceforapps",
+                            "operationId": "UpdateOnlyRecord"
+                          },
+                          "parameters": {
+                            "entityName": "sams_domainreviews",
+                            "recordId": "@body('Get_domain_review')?['sams_domainreviewid']",
+                            "item/sams_processedrevision": "@body('Get_domain_review')?['sams_inputrevision']",
+                            "item/sams_processingmessage": "Not applied. Check the current assessment, stage prerequisites, all required checklist items, review notes and conditions. Final approval cannot override a declined review or invalid security placement. A recorded final decision requires a new assessment before changes."
+                          },
+                          "authentication": "@parameters('$authentication')"
+                        },
+                        "runAfter": {}
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Final_security_review": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "runAfter": {}
+            }
+          },
+          "else": {
+            "actions": {
+              "Already_applied_or_superseded": {
+                "type": "Compose",
+                "inputs": "No decision applied: this trigger revision was already validated or superseded.",
+                "runAfter": {}
+              }
+            }
+          },
+          "runAfter": {
+            "Get_domain_review": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Domain_request_failed": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "UpdateOnlyRecord"
+            },
+            "parameters": {
+              "entityName": "sams_domainreviews",
+              "recordId": "@triggerBody()?['sams_domainreviewid']",
+              "item/sams_processedrevision": "@triggerBody()?['sams_inputrevision']",
+              "item/sams_processingmessage": "@concat('Domain processing failed. Inspect run ',workflow()?['run']?['name'],'. No approval was inferred.')"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Current_unapplied_revision": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        },
+        "Fail_domain_run": {
+          "type": "Terminate",
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": {
+              "code": "DomainProcessingFailed",
+              "message": "The domain request was not confirmed; inspect its processing message and failed scope."
+            }
+          },
+          "runAfter": {
+            "Domain_request_failed": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

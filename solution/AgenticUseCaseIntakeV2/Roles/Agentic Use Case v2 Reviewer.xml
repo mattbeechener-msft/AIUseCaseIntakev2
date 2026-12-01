@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Role id="{9789270e-299d-4d78-b5d3-b3a025138f76}" name="Agentic Use Case v2 Reviewer" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <IsCustomizable>1</IsCustomizable>
+  <IsAutoAssigned>0</IsAutoAssigned>
+  <RolePrivileges>
+    <RolePrivilege name="prvAppendsams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvAppendsams_ConnectorAssessment" level="Global" />
+    <RolePrivilege name="prvAppendsams_RoiActual" level="Global" />
+    <RolePrivilege name="prvAppendsams_UseCase" level="Global" />
+    <RolePrivilege name="prvAppendsams_UseCaseSystem" level="Global" />
+    <RolePrivilege name="prvAppendTosams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvAppendTosams_Connector" level="Global" />
+    <RolePrivilege name="prvAppendTosams_ConnectorAssessment" level="Global" />
+    <RolePrivilege name="prvAppendTosams_GovernanceClass" level="Global" />
+    <RolePrivilege name="prvAppendTosams_RoiActual" level="Global" />
+    <RolePrivilege name="prvAppendTosams_SecurityReview" level="Global" />
+    <RolePrivilege name="prvAppendTosams_UseCase" level="Global" />
+    <RolePrivilege name="prvAppendTosams_UseCaseSystem" level="Global" />
+    <RolePrivilege name="prvCreatesams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvCreatesams_ConnectorAssessment" level="Global" />
+    <RolePrivilege name="prvCreatesams_RoiActual" level="Global" />
+    <RolePrivilege name="prvCreatesams_UseCase" level="Global" />
+    <RolePrivilege name="prvCreatesams_UseCaseSystem" level="Global" />
+    <RolePrivilege name="prvCreateSharePointData" level="Global" />
+    <RolePrivilege name="prvReadPluginAssembly" level="Global" />
+    <RolePrivilege name="prvReadPluginType" level="Global" />
+    <RolePrivilege name="prvReadsams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvReadsams_Connector" level="Global" />
+    <RolePrivilege name="prvReadsams_ConnectorAssessment" level="Global" />
+    <RolePrivilege name="prvReadsams_GovernanceClass" level="Global" />
+    <RolePrivilege name="prvReadsams_GovernanceRule" level="Global" />
+    <RolePrivilege name="prvReadsams_RoiActual" level="Global" />
+    <RolePrivilege name="prvReadsams_RoiConfiguration" level="Global" />
+    <RolePrivilege name="prvReadsams_SecurityReview" level="Global" />
+    <RolePrivilege name="prvReadsams_UseCase" level="Global" />
+    <RolePrivilege name="prvReadsams_UseCaseSystem" level="Global" />
+    <RolePrivilege name="prvReadSdkMessage" level="Global" />
+    <RolePrivilege name="prvReadSdkMessageProcessingStep" level="Global" />
+    <RolePrivilege name="prvReadSdkMessageProcessingStepImage" level="Global" />
+    <RolePrivilege name="prvReadSharePointData" level="Global" />
+    <RolePrivilege name="prvReadSharePointDocument" level="Global" />
+    <RolePrivilege name="prvWritesams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvWritesams_ConnectorAssessment" level="Global" />
+    <RolePrivilege name="prvWritesams_RoiActual" level="Global" />
+    <RolePrivilege name="prvWritesams_UseCase" level="Global" />
+    <RolePrivilege name="prvWritesams_UseCaseSystem" level="Global" />
+    <RolePrivilege name="prvWriteSharePointData" level="Global" />
+  </RolePrivileges>
+</Role>

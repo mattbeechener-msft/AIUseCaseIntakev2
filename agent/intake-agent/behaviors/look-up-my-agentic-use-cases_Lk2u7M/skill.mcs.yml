@@ -1,0 +1,5 @@
+mcs.metadata:
+  componentName: look-up-my-agentic-use-cases
+  description: "Shows the signed-in user the status of their own submitted agentic use cases (by AUC number or all of them)."
+  schemaName: sams_AgenticUseCaseIntake.skill.look-up-my-agentic-use-cases_Lk2u7M
+kind: InlineAgentSkill

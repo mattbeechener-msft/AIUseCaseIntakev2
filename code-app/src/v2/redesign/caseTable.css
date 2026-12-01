@@ -1,0 +1,152 @@
+/* Case lists (My reviews, All use cases): Dynamics-style column menus with a calm, aligned table. */
+.cs-page { display: grid; gap: 14px; min-width: 0; }
+.cs-pagehead { display: grid; gap: 6px; }
+.cs-pagehead h2 { margin: 0; }
+.cs-pagehead p { margin: 0; }
+
+.cs-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--cp-border); overflow-x: auto; }
+.cs-tabs button { display: inline-flex; gap: 6px; align-items: center; padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--cp-text-muted); cursor: pointer; font: inherit; white-space: nowrap; }
+.cs-tabs button[aria-selected='true'] { color: var(--cp-link); border-bottom-color: var(--cp-link); font-weight: 600; }
+.cs-insights-tabs { margin-bottom: 14px; }
+
+.cs-teamfilter { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.cs-teamfilter button { padding: 4px 12px; border: 1px solid var(--cp-border); border-radius: 999px; background: var(--cp-surface); color: var(--cp-text); cursor: pointer; font: inherit; }
+.cs-teamfilter button[aria-pressed='true'] { border-color: var(--cp-link); background: color-mix(in srgb, var(--cp-link) 12%, var(--cp-surface)); color: var(--cp-link); font-weight: 600; }
+
+/* Toolbar: search on the left, count on the right. */
+.cs-listbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.cs-listbar__search { position: relative; display: block !important; flex: 1 1 320px; max-width: 520px; margin: 0; }
+.cs-listbar__search svg { position: absolute; left: 10px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--cp-text-muted); pointer-events: none; }
+.cs-listbar__search input { box-sizing: border-box; width: 100%; padding-left: 34px; }
+.cs-count { font-size: 13px; color: var(--cp-text-muted); white-space: nowrap; }
+.cs-exported { margin: 0; font-size: 13px; color: var(--cp-text-muted); text-align: right; }
+.cs-listbar__right { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; align-items: center; }
+.cs-chooser { position: relative; }
+.cs-chooser > .btn { display: inline-flex; gap: 6px; align-items: center; }
+.cs-chooser > .btn svg { width: 15px; height: 15px; }
+.cs-chooser__count { padding: 0 6px; border-radius: 999px; background: var(--cp-surface-soft); color: var(--cp-text-muted); font-size: 11px; }
+.cs-menu.cs-chooser__menu { position: absolute; top: calc(100% + 4px); right: 0; width: 220px; min-height: 0; }
+.sr-only-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.cs-chiprow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cs-filterchip { display: inline-flex; gap: 6px; align-items: center; padding: 3px 4px 3px 10px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--cp-link) 45%, var(--cp-border)); background: color-mix(in srgb, var(--cp-link) 10%, var(--cp-surface)); font-size: 12.5px; }
+.cs-filterchip button { display: grid; place-items: center; width: 20px; height: 20px; border: 0; border-radius: 50%; background: none; color: var(--cp-text); cursor: pointer; font-size: 15px; line-height: 1; }
+.cs-filterchip button:hover { background: var(--cp-surface-soft); }
+
+/* Table: fixed column widths, one-line cells, vertically centred, sticky header and first column. */
+.cs-tablewrap { overflow: auto; max-height: calc(100vh - 210px); border: 1px solid var(--cp-border); border-radius: 12px; background: var(--cp-surface); }
+.cs-table { display: grid; width: 100%; }
+.cs-row { display: grid; grid-template-columns: var(--cs-cols); align-items: center; height: 56px; padding: 0; border: 0; border-top: 1px solid var(--cp-border); background: none; color: var(--cp-text); text-align: left; font: inherit; font-size: 13px; line-height: 1.35; cursor: pointer; }
+.cs-row > span { min-width: 0; padding: 0 10px; overflow: hidden; }
+.cs-row > span:first-child { padding-left: 14px; }
+/* Every cell uses the same layout: a main line and an optional muted second line. */
+.cs-two { display: grid; gap: 1px; min-width: 0; }
+.cs-two > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cs-two > small { color: var(--cp-text-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.cs-two.is-end { justify-items: end; text-align: right; }
+.cs-row:not(.cs-row--head):hover, .cs-row:not(.cs-row--head):hover > span:first-child { background: var(--cp-surface-soft); }
+.cs-row:focus-visible { outline: 2px solid var(--cp-link); outline-offset: -2px; }
+.cs-row > span:first-child { position: sticky; left: 0; z-index: 1; background: var(--cp-surface); box-shadow: 1px 0 0 var(--cp-border); }
+.cs-row--head { position: sticky; top: 0; z-index: 2; height: 40px; border-top: 0; cursor: default; background: var(--cp-surface-soft); box-shadow: 0 1px 0 var(--cp-border); }
+.cs-row--head > span:first-child { z-index: 3; background: var(--cp-surface-soft); }
+.cs-row--head button { display: inline-flex; gap: 4px; align-items: center; max-width: 100%; padding: 0; border: 0; background: none; color: var(--cp-text-muted); font: inherit; font-size: 11px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.cs-row--head button > span { overflow: hidden; text-overflow: ellipsis; }
+.cs-row--head [aria-sort='ascending'] button, .cs-row--head [aria-sort='descending'] button, .cs-row--head button.is-filtered { color: var(--cp-link); }
+.cs-row--head i { font-style: normal; font-size: 10px; opacity: .7; }
+.cs-row .is-num { display: flex; justify-content: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
+.cs-funnel { flex: none; width: 12px; height: 12px; fill: currentColor; }
+
+.cs-title b { font-weight: 600; }
+.cs-id { font-family: ui-monospace, monospace; font-size: 11px; }
+.cs-decision-tag { color: var(--cp-accent); }
+
+.cs-chip { display: inline-block; max-width: 100%; padding: 2px 9px; overflow: hidden; border: 1px solid var(--cp-border); border-radius: 999px; background: var(--cp-surface-soft); color: var(--cp-text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
+.cs-row > .cs-conns { display: flex; gap: 6px; align-items: center; }
+.cs-conns .cs-chip { flex: 0 1 auto; min-width: 0; }
+.cs-more { flex: none; padding: 1px 6px; border-radius: 999px; background: var(--cp-surface-soft); color: var(--cp-text-muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+
+.cs-status { display: inline-flex; gap: 6px; align-items: center; max-width: 100%; overflow: hidden; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.cs-status::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 2px; background: var(--cp-link); }
+.cs-status--warn::before { background: var(--cp-warning); }
+.cs-status--danger::before { background: var(--cp-danger); }
+.cs-status--ok::before { background: var(--cp-success); }
+
+.cs-urgency { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; font-size: 12.5px; }
+.cs-urgency::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--cp-border-strong); }
+.cs-urgency--1::before { background: var(--cp-link); }
+.cs-urgency--2::before { background: var(--cp-warning); }
+.cs-urgency--3::before { background: var(--cp-danger); }
+.cs-urgency--3 { color: var(--cp-danger); font-weight: 600; }
+.cs-urgency--none { color: var(--cp-text-muted); }
+
+.cs-two > .cs-quadrant { justify-self: start; }
+.cs-quadrant { display: inline-block; padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.cs-quadrant--high-roi { background: color-mix(in srgb, var(--cp-success) 18%, transparent); color: color-mix(in srgb, var(--cp-success) 85%, var(--cp-text)); }
+.cs-quadrant--strategic { background: color-mix(in srgb, var(--cp-link) 18%, transparent); color: color-mix(in srgb, var(--cp-link) 85%, var(--cp-text)); }
+.cs-quadrant--tactical { background: color-mix(in srgb, var(--cp-warning) 20%, transparent); color: color-mix(in srgb, #b45309 80%, var(--cp-text)); }
+.cs-quadrant--low-value { background: color-mix(in srgb, #737373 20%, transparent); color: var(--cp-text-muted); }
+.cs-quadrant--none { border-color: var(--cp-border); border-style: dashed; color: var(--cp-text-muted); font-weight: 400; }
+
+.cs-row b { font-weight: 600; }
+/* Band is a small coloured label under the credit number, so every number lines up on the right edge. */
+.cs-band { display: inline-flex; gap: 5px; align-items: center; font-size: 11px; white-space: nowrap; }
+.cs-band::after { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--cp-border-strong); }
+.cs-band--included::after { background: #737373; }
+.cs-band--low::after { background: #16a34a; }
+.cs-band--medium::after { background: #f59e0b; }
+.cs-band--high::after { background: #dc2626; }
+.cs-band--high { color: color-mix(in srgb, #dc2626 80%, var(--cp-text)); font-weight: 600; }
+.cs-band--none::after { display: none; }
+.cs-roi { font-weight: 700; color: var(--cp-success); }
+.cs-roi.is-neg { color: var(--cp-danger); }
+.cs-muted { color: var(--cp-text-muted); font-weight: 400; }
+.cs-date time { white-space: nowrap; }
+.cs-empty { margin: 0; padding: 28px; color: var(--cp-text-muted); text-align: center; }
+
+/* Column menu */
+.cs-menu__scrim { position: fixed; inset: 0; z-index: 40; }
+.cs-menu { position: fixed; z-index: 41; display: grid; align-content: start; gap: 6px; width: 290px; min-height: 160px; overflow: auto; padding: 8px; border: 1px solid var(--cp-border); border-radius: 10px; background: var(--cp-panel-strong); box-shadow: var(--cp-shadow); font-size: 13px; }
+.cs-menu hr { width: 100%; margin: 2px 0; border: 0; border-top: 1px solid var(--cp-border); }
+.cs-menu__item { padding: 7px 10px; border: 0; border-radius: 6px; background: none; color: var(--cp-text); text-align: left; cursor: pointer; font: inherit; }
+.cs-menu__item:hover { background: var(--cp-surface-soft); }
+.cs-menu__item.is-on { color: var(--cp-link); font-weight: 600; }
+.cs-menu__title { display: flex; gap: 6px; align-items: center; margin: 2px 4px; font-weight: 600; }
+.cs-menu__title svg { width: 15px; height: 15px; }
+.cs-menu__sub { margin: 4px 4px 0; color: var(--cp-text-muted); font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.cs-menu__search, .cs-menu select { box-sizing: border-box; width: 100%; }
+.cs-menu__list { display: grid; max-height: 220px; overflow: auto; }
+.cs-menu__option { display: grid !important; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; margin: 0; padding: 5px 6px; border-radius: 6px; cursor: pointer; font-weight: 400 !important; }
+.cs-menu__option:hover { background: var(--cp-surface-soft); }
+.cs-menu__option input { width: auto; margin: 0; }
+.cs-menu__option small { color: var(--cp-text-muted); }
+.cs-menu__all { border-bottom: 1px solid var(--cp-border); border-radius: 0; font-weight: 600 !important; }
+.cs-menu__pair { display: flex; gap: 6px; }
+.cs-menu__pair > * { flex: 1; min-width: 0; }
+.cs-menu__pair label { display: grid; gap: 2px; margin: 0; font-size: 12px; }
+.cs-menu__actions { display: flex; justify-content: flex-end; gap: 6px; padding-top: 4px; }
+
+/* Sidebar: Submit button, ready badge and the collapsible rail. */
+.app > aside .cs-submit { width: 100%; justify-content: center; margin: 4px 0 8px; }
+.cs-navbadge { margin-left: auto; padding: 1px 7px; border-radius: 999px; background: var(--cp-link); color: #fff; font-size: 11px; }
+.cs-collapse { justify-content: flex-start; color: var(--cp-text-muted); }
+.studio-shell .app { transition: grid-template-columns .18s ease; }
+.studio-shell .app.nav-collapsed { grid-template-columns: 64px minmax(0, 1fr); }
+.app.nav-collapsed > aside { padding: 14px 8px; align-items: center; }
+.app.nav-collapsed > aside .nav-label, .app.nav-collapsed > aside .brand > div, .app.nav-collapsed > aside .signed, .app.nav-collapsed > aside .mswordmark, .app.nav-collapsed > aside .brandrule { display: none; }
+.app.nav-collapsed > aside .nav, .app.nav-collapsed > aside .cs-submit { position: relative; justify-content: center; width: 44px; padding: 10px 0; }
+.app.nav-collapsed > aside .cs-navbadge { position: absolute; top: 2px; right: 0; padding: 0 5px; font-size: 10px; }
+.app.nav-collapsed > aside .brand { justify-content: center; padding: 2px 0 8px; }
+.cs-collapse svg { transition: transform .18s ease; }
+.app.nav-collapsed .cs-collapse svg { transform: rotate(180deg); }
+@media (max-width: 1050px) { .studio-shell .app.nav-collapsed { grid-template-columns: 1fr; } }
+
+/* Sort-by control: sorting stays reachable even when the sorted column is scrolled out of view. */
+.cs-sortby { display: inline-flex !important; gap: 6px; align-items: center; margin: 0; font-size: 13px; color: var(--cp-text-muted); white-space: nowrap; }
+.cs-sortby select { width: auto; min-width: 200px; padding: 6px 8px; }
+/* Value type: what kind of return a case is for (cash, time, other outcomes). */
+.cs-two > .cs-valuetype { justify-self: start; }
+.cs-valuetype { display: inline-block; padding: 2px 8px; border: 1px solid transparent; border-radius: 6px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.cs-valuetype--cash { background: color-mix(in srgb, var(--cp-success) 18%, transparent); color: color-mix(in srgb, var(--cp-success) 85%, var(--cp-text)); }
+.cs-valuetype--time { background: color-mix(in srgb, var(--cp-link) 16%, transparent); color: color-mix(in srgb, var(--cp-link) 85%, var(--cp-text)); }
+.cs-valuetype--outcomes { background: color-mix(in srgb, #7c3aed 16%, transparent); color: color-mix(in srgb, #7c3aed 80%, var(--cp-text)); }
+.cs-valuetype--none { border-color: var(--cp-border); border-style: dashed; color: var(--cp-text-muted); font-weight: 400; }

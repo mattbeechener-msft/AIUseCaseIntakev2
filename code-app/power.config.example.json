@@ -1,0 +1,146 @@
+{
+  "version": "1.0",
+  "appId": "",
+  "appDisplayName": "Agentic Use Case Studio v2",
+  "region": "prod",
+  "appType": "CodeApp",
+  "environmentId": "<your-environment-id>",
+  "description": "Intake, value and governance for agentic use cases.",
+  "buildPath": ".\\dist",
+  "buildEntryPoint": "index.html",
+  "localAppUrl": "http://localhost:3002",
+  "logoPath": "Default",
+  "connectionReferences": {},
+  "databaseReferences": {
+    "default.cds": {
+      "dataSources": {
+        "agenticusecases": {
+          "entitySetName": "sams_usecases",
+          "logicalName": "sams_usecase"
+        },
+        "targetsystems": {
+          "entitySetName": "sams_usecasesystems",
+          "logicalName": "sams_usecasesystem",
+          "isHidden": false
+        },
+        "roiconfigurations": {
+          "entitySetName": "sams_roiconfigurations",
+          "logicalName": "sams_roiconfiguration",
+          "isHidden": false
+        },
+        "initiativemonthlyactuals": {
+          "entitySetName": "sams_roiactuals",
+          "logicalName": "sams_roiactual",
+          "isHidden": false
+        },
+        "businessoutcomes": {
+          "entitySetName": "sams_businessoutcomes",
+          "logicalName": "sams_businessoutcome",
+          "isHidden": false
+        },
+        "securitydecisionrequests": {
+          "entitySetName": "sams_securitydecisionrequests",
+          "logicalName": "sams_securitydecisionrequest",
+          "isHidden": false
+        },
+        "connectors": {
+          "entitySetName": "sams_connectors",
+          "logicalName": "sams_connector",
+          "isHidden": false
+        },
+        "governanceclasses": {
+          "entitySetName": "sams_governanceclasses",
+          "logicalName": "sams_governanceclass",
+          "isHidden": false
+        },
+        "governancerules": {
+          "entitySetName": "sams_governancerules",
+          "logicalName": "sams_governancerule",
+          "isHidden": false
+        },
+        "securityreviews": {
+          "entitySetName": "sams_securityreviews",
+          "logicalName": "sams_securityreview",
+          "isHidden": false
+        },
+        "connectorassessments": {
+          "entitySetName": "sams_connectorassessments",
+          "logicalName": "sams_connectorassessment",
+          "isHidden": false
+        },
+        "currencies": {
+          "entitySetName": "transactioncurrencies",
+          "logicalName": "transactioncurrency",
+          "isHidden": false
+        },
+        "environmentvariabledefinitions": {
+          "entitySetName": "environmentvariabledefinitions",
+          "logicalName": "environmentvariabledefinition",
+          "isHidden": false
+        },
+        "environmentvariablevalues": {
+          "entitySetName": "environmentvariablevalues",
+          "logicalName": "environmentvariablevalue",
+          "isHidden": false
+        },
+        "environment_39a902ba": {
+          "entitySetName": "Environment",
+          "logicalName": "environment_39a902ba",
+          "isHidden": false
+        },
+        "user": {
+          "entitySetName": "systemusers",
+          "logicalName": "systemuser",
+          "isHidden": false
+        },
+        "privileges": {
+          "entitySetName": "privileges",
+          "logicalName": "privilege",
+          "isHidden": false
+        },
+        "productconfigurations": {
+          "entitySetName": "sams_productconfigurations",
+          "logicalName": "sams_productconfiguration",
+          "isHidden": false
+        },
+        "initiativefinancialestimates": {
+          "entitySetName": "sams_financeestimates",
+          "logicalName": "sams_financeestimate",
+          "isHidden": false
+        },
+        "domainreviews": {
+          "entitySetName": "sams_domainreviews",
+          "logicalName": "sams_domainreview",
+          "isHidden": false
+        },
+        "notificationdeliveries": {
+          "entitySetName": "sams_notificationdeliveries",
+          "logicalName": "sams_notificationdelivery",
+          "isHidden": false
+        },
+        "teams": {
+          "entitySetName": "teams",
+          "logicalName": "team",
+          "isHidden": false
+        },
+        "caseactivity": {
+          "entitySetName": "sams_caseevents",
+          "logicalName": "sams_caseevent"
+        },
+        "casenotes": {
+          "entitySetName": "sams_casenotes",
+          "logicalName": "sams_casenote"
+        },
+        "informationrequests": {
+          "entitySetName": "sams_inforequests",
+          "logicalName": "sams_inforequest"
+        },
+        "financecostlines": {
+          "entitySetName": "sams_financecostlines",
+          "logicalName": "sams_financecostline"
+        }
+      },
+      "environmentVariableName": ""
+    }
+  }
+}

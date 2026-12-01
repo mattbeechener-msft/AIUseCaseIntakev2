@@ -1,0 +1,414 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sams_dataversegovernancev2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "2.3.0.0",
+      "parameters": {
+        "$authentication": {
+          "type": "SecureObject",
+          "defaultValue": {}
+        },
+        "$connections": {
+          "type": "Object",
+          "defaultValue": {}
+        }
+      },
+      "triggers": {
+        "When_input_changes": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest": {
+                "entityname": "sams_usecase",
+                "scope": 4,
+                "message": 1
+              }
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          }
+        }
+      },
+      "actions": {
+        "Get_case": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "GetItem"
+            },
+            "parameters": {
+              "entityName": "sams_usecases",
+              "recordId": "@triggerBody()?['sams_usecaseid']"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {}
+        },
+        "List_configuration": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "sams_productconfigurations",
+              "$select": "sams_productconfigurationid,sams_revision,sams_securityenabled,sams_financeenabled,_sams_platformteamid_value,_sams_financeteamid_value,_sams_securityteamid_value,sams_appurl,sams_testonly,sams_testrecipient,sams_completionemailenabled,sams_emailsubject,sams_emailbody,sams_platformteamsenabled,sams_platformrecipients,sams_platformdestination,sams_platformteamsteam,sams_platformteamschannel,sams_platformteamschat,sams_securityteamsenabled,sams_securityrecipients,sams_securitydestination,sams_securityteamsteam,sams_securityteamschannel,sams_securityteamschat,sams_financeteamsenabled,sams_financerecipients,sams_financedestination,sams_financeteamsteam,sams_financeteamschannel,sams_financeteamschat",
+              "$filter": "sams_code eq 'default'"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Get_case": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Require_one_configuration": {
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@not(equals(length(body('List_configuration')?['value']),1))",
+              true
+            ]
+          },
+          "actions": {
+            "Report_ProductConfiguration": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "recordId": "@body('Get_case')?['sams_usecaseid']",
+                  "item/sams_assessmentstate": 726410005,
+                  "item/sams_assessmenterror": "Exactly one saved product configuration is required. No process modes were guessed."
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Stop_ProductConfiguration": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "ProductConfiguration",
+                  "message": "Exactly one saved product configuration is required. No process modes were guessed."
+                }
+              },
+              "runAfter": {
+                "Report_ProductConfiguration": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "List_configuration": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Configuration": {
+          "type": "Compose",
+          "inputs": "@first(body('List_configuration')?['value'])",
+          "runAfter": {
+            "Require_one_configuration": [
+              "Succeeded"
+            ]
+          }
+        },
+        "GuidedEnroll_estimates": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "sams_financeestimates",
+              "$select": "sams_financeestimateid,_sams_usecaseid_value,sams_authoritativecase",
+              "$filter": "sams_authoritativecase eq '@{body('Get_case')?['sams_usecaseid']}'"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Configuration": [
+              "Succeeded"
+            ]
+          }
+        },
+        "GuidedEnroll_require_unique_estimate": {
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@not(lessOrEquals(length(body('GuidedEnroll_estimates')?['value']),1))",
+              true
+            ]
+          },
+          "actions": {
+            "Report_GuidedEnrollDuplicateEstimate": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "recordId": "@body('Get_case')?['sams_usecaseid']",
+                  "item/sams_assessmentstate": 726410005,
+                  "item/sams_assessmenterror": "Conflicting financial identities require administrator repair."
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Stop_GuidedEnrollDuplicateEstimate": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "GuidedEnrollDuplicateEstimate",
+                  "message": "Conflicting financial identities require administrator repair."
+                }
+              },
+              "runAfter": {
+                "Report_GuidedEnrollDuplicateEstimate": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "GuidedEnroll_estimates": [
+              "Succeeded"
+            ]
+          }
+        },
+        "GuidedEnroll_create_estimate_if_missing": {
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@equals(length(body('GuidedEnroll_estimates')?['value']),0)",
+              true
+            ]
+          },
+          "actions": {
+            "GuidedEnroll_create_financial_estimate": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord"
+                },
+                "parameters": {
+                  "entityName": "sams_financeestimates",
+                  "item/sams_name": "@concat(coalesce(body('Get_case')?['sams_usecasenumber'],body('Get_case')?['sams_usecaseid']),' / financial estimate')",
+                  "item/sams_authoritativecase": "@body('Get_case')?['sams_usecaseid']",
+                  "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',body('Get_case')?['sams_usecaseid'],')')",
+                  "item/ownerid@odata.bind": "@concat('/teams(',outputs('Configuration')?['_sams_financeteamid_value'],')')"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "none"
+                }
+              },
+              "runAfter": {}
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "GuidedEnroll_require_unique_estimate": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Request_guided_cycle": {
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@empty(body('Get_case')?['sams_assessmentcycle'])",
+              true
+            ]
+          },
+          "actions": {
+            "Start_initial_guided_request": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "recordId": "@body('Get_case')?['sams_usecaseid']",
+                  "item/sams_requestedjourneyversion": 3,
+                  "item/sams_assessmentrequestedon": "@if(empty(body('Get_case')?['sams_assessmentrequestedon']),body('Get_case')?['sams_usecaseid'],body('Get_case')?['sams_assessmentrequestedon'])",
+                  "item/sams_assessmentstate": 726410001,
+                  "item/sams_platformreviewstate": 726410001
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "GuidedEnroll_create_estimate_if_missing": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Record_intake_activity": {
+          "type": "Scope",
+          "actions": {
+            "Write_submitted_event": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "CreateRecord"
+                },
+                "parameters": {
+                  "entityName": "sams_caseevents",
+                  "item/sams_name": "@concat(coalesce(body('Get_case')?['sams_usecasenumber'],'Use case'),' / submitted')",
+                  "item/sams_eventkey": "@concat(body('Get_case')?['sams_usecaseid'],':submitted')",
+                  "item/sams_kind": 726410000,
+                  "item/sams_title": "Submitted through the intake agent",
+                  "item/sams_detail": "@coalesce(body('Get_case')?['sams_submitteremail'],'')",
+                  "item/sams_occurredon": "@coalesce(body('Get_case')?['createdon'],utcNow())",
+                  "item/sams_sourceid": "@body('Get_case')?['sams_usecaseid']",
+                  "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',body('Get_case')?['sams_usecaseid'],')')"
+                },
+                "authentication": "@parameters('$authentication')",
+                "retryPolicy": {
+                  "type": "none"
+                }
+              },
+              "runAfter": {}
+            },
+            "Record_agent_forecast": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@not(equals(body('Get_case')?['sams_estimatedmonthlycredits'],null))",
+                  true
+                ]
+              },
+              "actions": {
+                "Write_forecast_event": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord"
+                    },
+                    "parameters": {
+                      "entityName": "sams_caseevents",
+                      "item/sams_name": "@concat(coalesce(body('Get_case')?['sams_usecasenumber'],'Use case'),' / forecast')",
+                      "item/sams_eventkey": "@concat(body('Get_case')?['sams_usecaseid'],':forecast')",
+                      "item/sams_kind": 726410001,
+                      "item/sams_title": "@concat('Intake agent forecast ',formatNumber(body('Get_case')?['sams_estimatedmonthlycredits'],'#,##0'),' credits / month')",
+                      "item/sams_detail": "@take(coalesce(body('Get_case')?['sams_creditdrivers'],''),4000)",
+                      "item/sams_occurredon": "@coalesce(body('Get_case')?['createdon'],utcNow())",
+                      "item/sams_sourceid": "@body('Get_case')?['sams_usecaseid']",
+                      "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',body('Get_case')?['sams_usecaseid'],')')"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "none"
+                    }
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Write_submitted_event": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Request_guided_cycle": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Intake_activity_handled": {
+          "type": "Compose",
+          "inputs": "Activity timeline write attempted.",
+          "runAfter": {
+            "Record_intake_activity": [
+              "Succeeded",
+              "Failed",
+              "Skipped",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

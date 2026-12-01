@@ -1,0 +1,143 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sams_dataversegovernancev2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "2.2.0.0",
+      "parameters": {
+        "$authentication": {
+          "type": "SecureObject",
+          "defaultValue": {}
+        },
+        "$connections": {
+          "type": "Object",
+          "defaultValue": {}
+        }
+      },
+      "triggers": {
+        "When_input_changes": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest": {
+                "entityname": "sams_roiconfiguration",
+                "scope": 4,
+                "message": 3,
+                "filteringattributes": "sams_hourlycost,sams_agentlicensingcost,sams_workflowlicensingcost,sams_creditcostper1000"
+              }
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_enrolled_finance_cases": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "sams_usecases",
+              "$select": "sams_usecaseid",
+              "$filter": "sams_assessmentcycle ne null and sams_assessmentfinancerequired eq true"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {}
+        },
+        "Require_complete_case_list": {
+          "type": "If",
+          "expression": {
+            "equals": [
+              "@not(empty(body('List_enrolled_finance_cases')?['@odata.nextLink']))",
+              true
+            ]
+          },
+          "actions": {
+            "Stop_Incomplete_List_enrolled_finance_cases": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "Incomplete_List_enrolled_finance_cases",
+                  "message": "Connector pagination is incomplete. No assessment clearance was calculated from a partial list."
+                }
+              },
+              "runAfter": {}
+            }
+          },
+          "else": {
+            "actions": {}
+          },
+          "runAfter": {
+            "List_enrolled_finance_cases": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Refresh_affected_assumptions": {
+          "type": "Foreach",
+          "foreach": "@body('List_enrolled_finance_cases')?['value']",
+          "actions": {
+            "Signal_finance_assumption_check": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "recordId": "@items('Refresh_affected_assumptions')?['sams_usecaseid']",
+                  "item/sams_assessmentrefreshrevision": "@guid()"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            }
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          },
+          "runAfter": {
+            "Require_complete_case_list": [
+              "Succeeded"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

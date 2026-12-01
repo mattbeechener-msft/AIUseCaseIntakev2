@@ -1,0 +1,907 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sams_dataversegovernancev2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "2.3.0.0",
+      "parameters": {
+        "$authentication": {
+          "type": "SecureObject",
+          "defaultValue": {}
+        },
+        "$connections": {
+          "type": "Object",
+          "defaultValue": {}
+        }
+      },
+      "triggers": {
+        "When_input_changes": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest": {
+                "entityname": "sams_inforequest",
+                "scope": 4,
+                "message": 1
+              }
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          },
+          "conditions": [
+            {
+              "expression": "@equals(triggerBody()?['sams_subject'],'Requester update')"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "Initialize_Cycle": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Cycle",
+                "type": "String",
+                "value": ""
+              }
+            ]
+          },
+          "runAfter": {}
+        },
+        "Get_update_request": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "GetItem"
+            },
+            "parameters": {
+              "entityName": "sams_inforequests",
+              "recordId": "@triggerBody()?['sams_inforequestid']"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Initialize_Cycle": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Process_update": {
+          "type": "Scope",
+          "actions": {
+            "Get_case": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "recordId": "@body('Get_update_request')?['_sams_usecaseid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Get_requester": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@triggerBody()?['_createdby_value']",
+                  "$select": "internalemailaddress,isdisabled"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Get_case": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Parse_requester_changes": {
+              "type": "ParseJson",
+              "inputs": {
+                "content": "@body('Get_update_request')?['sams_response']",
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "changes"
+                  ],
+                  "properties": {
+                    "changes": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "sams_problemstatement": {
+                          "type": "string",
+                          "maxLength": 4000
+                        },
+                        "sams_desiredoutcome": {
+                          "type": "string",
+                          "maxLength": 4000
+                        },
+                        "sams_currentprocess": {
+                          "type": "string",
+                          "maxLength": 4000
+                        },
+                        "sams_examplerequest": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "sams_datasources": {
+                          "type": "string",
+                          "maxLength": 400
+                        },
+                        "sams_capabilities": {
+                          "type": "string",
+                          "maxLength": 400
+                        },
+                        "sams_intakeoutcomes": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "sams_hourssavedpermonth": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 100000
+                        },
+                        "sams_usersband": {
+                          "type": "integer",
+                          "minimum": 726410000,
+                          "maximum": 726410020
+                        },
+                        "sams_usagefrequency": {
+                          "type": "integer",
+                          "minimum": 726410000,
+                          "maximum": 726410020
+                        },
+                        "sams_urgency": {
+                          "type": "integer",
+                          "minimum": 726410000,
+                          "maximum": 726410020
+                        },
+                        "sams_sensitivity": {
+                          "type": "integer",
+                          "minimum": 726410000,
+                          "maximum": 726410020
+                        },
+                        "sams_audience": {
+                          "type": "integer",
+                          "minimum": 726410000,
+                          "maximum": 726410020
+                        },
+                        "sams_usagechannel": {
+                          "type": "integer",
+                          "minimum": 726410000,
+                          "maximum": 726410020
+                        },
+                        "sams_copilotlicence": {
+                          "type": "integer",
+                          "minimum": 726410000,
+                          "maximum": 726410020
+                        }
+                      }
+                    },
+                    "summary": {
+                      "type": "string",
+                      "maxLength": 2000
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Get_requester": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Apply_when_allowed": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@and(not(empty(toLower(trim(coalesce(body('Get_requester')?['internalemailaddress'],''))))),equals(toLower(trim(coalesce(body('Get_requester')?['internalemailaddress'],''))),toLower(trim(coalesce(body('Get_case')?['sams_submitteremail'],'')))),contains(createArray(726410001,726410003),body('Get_case')?['sams_status']))",
+                  true
+                ]
+              },
+              "actions": {
+                "Apply_field_changes": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@not(empty(body('Parse_requester_changes')?['changes']))",
+                      true
+                    ]
+                  },
+                  "actions": {
+                    "Apply_requester_changes": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "connectionName": "shared_commondataserviceforapps",
+                          "connectionReferenceName": "shared_commondataserviceforapps",
+                          "operationId": "UpdateOnlyRecord"
+                        },
+                        "parameters": {
+                          "entityName": "sams_usecases",
+                          "recordId": "@body('Get_case')?['sams_usecaseid']",
+                          "item/sams_problemstatement": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_problemstatement'),body('Parse_requester_changes')?['changes']?['sams_problemstatement'],body('Get_case')?['sams_problemstatement'])",
+                          "item/sams_desiredoutcome": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_desiredoutcome'),body('Parse_requester_changes')?['changes']?['sams_desiredoutcome'],body('Get_case')?['sams_desiredoutcome'])",
+                          "item/sams_currentprocess": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_currentprocess'),body('Parse_requester_changes')?['changes']?['sams_currentprocess'],body('Get_case')?['sams_currentprocess'])",
+                          "item/sams_examplerequest": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_examplerequest'),body('Parse_requester_changes')?['changes']?['sams_examplerequest'],body('Get_case')?['sams_examplerequest'])",
+                          "item/sams_datasources": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_datasources'),body('Parse_requester_changes')?['changes']?['sams_datasources'],body('Get_case')?['sams_datasources'])",
+                          "item/sams_capabilities": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_capabilities'),body('Parse_requester_changes')?['changes']?['sams_capabilities'],body('Get_case')?['sams_capabilities'])",
+                          "item/sams_intakeoutcomes": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_intakeoutcomes'),body('Parse_requester_changes')?['changes']?['sams_intakeoutcomes'],body('Get_case')?['sams_intakeoutcomes'])",
+                          "item/sams_hourssavedpermonth": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_hourssavedpermonth'),body('Parse_requester_changes')?['changes']?['sams_hourssavedpermonth'],body('Get_case')?['sams_hourssavedpermonth'])",
+                          "item/sams_usersband": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_usersband'),body('Parse_requester_changes')?['changes']?['sams_usersband'],body('Get_case')?['sams_usersband'])",
+                          "item/sams_usagefrequency": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_usagefrequency'),body('Parse_requester_changes')?['changes']?['sams_usagefrequency'],body('Get_case')?['sams_usagefrequency'])",
+                          "item/sams_urgency": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_urgency'),body('Parse_requester_changes')?['changes']?['sams_urgency'],body('Get_case')?['sams_urgency'])",
+                          "item/sams_sensitivity": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_sensitivity'),body('Parse_requester_changes')?['changes']?['sams_sensitivity'],body('Get_case')?['sams_sensitivity'])",
+                          "item/sams_audience": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_audience'),body('Parse_requester_changes')?['changes']?['sams_audience'],body('Get_case')?['sams_audience'])",
+                          "item/sams_usagechannel": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_usagechannel'),body('Parse_requester_changes')?['changes']?['sams_usagechannel'],body('Get_case')?['sams_usagechannel'])",
+                          "item/sams_copilotlicence": "@if(contains(body('Parse_requester_changes')?['changes'],'sams_copilotlicence'),body('Parse_requester_changes')?['changes']?['sams_copilotlicence'],body('Get_case')?['sams_copilotlicence'])"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {}
+                },
+                "Record_requester_update": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "CreateRecord"
+                    },
+                    "parameters": {
+                      "entityName": "sams_caseevents",
+                      "item/sams_name": "@concat(coalesce(body('Get_case')?['sams_usecasenumber'],'Use case'),' / requester update')",
+                      "item/sams_eventkey": "@concat(body('Get_update_request')?['sams_inforequestid'],':requester-update')",
+                      "item/sams_kind": 726410005,
+                      "item/sams_team": 726410000,
+                      "item/sams_title": "Requester updated the idea",
+                      "item/sams_detail": "@coalesce(body('Parse_requester_changes')?['summary'],'')",
+                      "item/sams_occurredon": "@utcNow()",
+                      "item/sams_sourceid": "@body('Get_update_request')?['sams_inforequestid']",
+                      "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',body('Get_case')?['sams_usecaseid'],')')"
+                    },
+                    "authentication": "@parameters('$authentication')",
+                    "retryPolicy": {
+                      "type": "none"
+                    }
+                  },
+                  "runAfter": {
+                    "Apply_field_changes": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Mark_update_applied": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord"
+                    },
+                    "parameters": {
+                      "entityName": "sams_inforequests",
+                      "recordId": "@body('Get_update_request')?['sams_inforequestid']",
+                      "item/sams_requeststatus": 726410001,
+                      "item/sams_answeredon": "@utcNow()",
+                      "item/sams_processingmessage": "Applied to the use case. The review team sees the change in the case activity."
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Record_requester_update": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Alert_asking_team": {
+                  "type": "Scope",
+                  "actions": {
+                    "List_configuration": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "connectionName": "shared_commondataserviceforapps",
+                          "connectionReferenceName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords"
+                        },
+                        "parameters": {
+                          "entityName": "sams_productconfigurations",
+                          "$select": "sams_productconfigurationid,sams_revision,sams_securityenabled,sams_financeenabled,_sams_platformteamid_value,_sams_financeteamid_value,_sams_securityteamid_value,sams_appurl,sams_testonly,sams_testrecipient,sams_completionemailenabled,sams_emailsubject,sams_emailbody,sams_platformteamsenabled,sams_platformrecipients,sams_platformdestination,sams_platformteamsteam,sams_platformteamschannel,sams_platformteamschat,sams_securityteamsenabled,sams_securityrecipients,sams_securitydestination,sams_securityteamsteam,sams_securityteamschannel,sams_securityteamschat,sams_financeteamsenabled,sams_financerecipients,sams_financedestination,sams_financeteamsteam,sams_financeteamschannel,sams_financeteamschat",
+                          "$filter": "sams_code eq 'default'"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {}
+                    },
+                    "Configuration": {
+                      "type": "Compose",
+                      "inputs": "@first(body('List_configuration')?['value'])",
+                      "runAfter": {
+                        "List_configuration": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Set_answer_cycle": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Cycle",
+                        "value": "@coalesce(body('Get_case')?['sams_assessmentcycle'],'')"
+                      },
+                      "runAfter": {
+                        "Configuration": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Asking_reviews": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "connectionName": "shared_commondataserviceforapps",
+                          "connectionReferenceName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords"
+                        },
+                        "parameters": {
+                          "entityName": "sams_domainreviews",
+                          "$select": "sams_authoritativedomain",
+                          "$filter": "sams_authoritativecase eq '@{body('Get_case')?['sams_usecaseid']}' and sams_authoritativecycle eq '@{variables('Cycle')}' and sams_appliedstate eq 726410003"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {
+                        "Set_answer_cycle": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Asking_domains": {
+                      "type": "Select",
+                      "inputs": {
+                        "from": "@body('Asking_reviews')?['value']",
+                        "select": "@item()?['sams_authoritativedomain']"
+                      },
+                      "runAfter": {
+                        "Asking_reviews": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Find_requester": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "connectionName": "shared_commondataserviceforapps",
+                          "connectionReferenceName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords"
+                        },
+                        "parameters": {
+                          "entityName": "systemusers",
+                          "$select": "fullname,internalemailaddress",
+                          "$filter": "internalemailaddress eq '@{replace(coalesce(body('Get_case')?['sams_submitteremail'],''),'''','''''')}' and isdisabled eq false",
+                          "$top": 1
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {
+                        "Asking_domains": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Requester_name": {
+                      "type": "Compose",
+                      "inputs": "@coalesce(first(body('Find_requester')?['value'])?['fullname'],body('Get_case')?['sams_submitteremail'])",
+                      "runAfter": {
+                        "Find_requester": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Alert_Platform_answer": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@and(or(contains(body('Asking_domains'),726410000),contains(body('Asking_domains'),726410002)),true,equals(outputs('Configuration')?['sams_platformteamsenabled'],true))",
+                          true
+                        ]
+                      },
+                      "actions": {
+                        "Platform_answer_recipients": {
+                          "type": "Compose",
+                          "inputs": "@if(equals(outputs('Configuration')?['sams_testonly'],true),createArray(outputs('Configuration')?['sams_testrecipient']),if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_platformdestination'],726410000)),726410000),split(replace(coalesce(outputs('Configuration')?['sams_platformrecipients'],''),',',';'),';'),createArray(if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_platformdestination'],726410000)),726410001),outputs('Configuration')?['sams_platformteamschannel'],outputs('Configuration')?['sams_platformteamschat']))))",
+                          "runAfter": {}
+                        },
+                        "For_each_Platform_answer_recipient": {
+                          "type": "Foreach",
+                          "foreach": "@outputs('Platform_answer_recipients')",
+                          "actions": {
+                            "Platform_answer_event_key": {
+                              "type": "Compose",
+                              "inputs": "@concat(body('Get_case')?['sams_usecaseid'],'|',variables('Cycle'),'|','info-answered','|','726410000','|','726410000','|',if(lessOrEquals(length(trim(coalesce(items('For_each_Platform_answer_recipient'),''))),320),toLower(trim(coalesce(items('For_each_Platform_answer_recipient'),''))),'invalid-recipient'),'|',coalesce(string(body('Get_update_request')?['sams_inforequestid']),''))",
+                              "runAfter": {}
+                            },
+                            "Platform_answer_existing_delivery": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "connectionName": "shared_commondataserviceforapps",
+                                  "connectionReferenceName": "shared_commondataserviceforapps",
+                                  "operationId": "ListRecords"
+                                },
+                                "parameters": {
+                                  "entityName": "sams_notificationdeliveries",
+                                  "$select": "sams_notificationdeliveryid,sams_deliverystate",
+                                  "$filter": "sams_eventkey eq '@{replace(outputs('Platform_answer_event_key'),'''','''''')}'"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              },
+                              "runAfter": {
+                                "Platform_answer_event_key": [
+                                  "Succeeded"
+                                ]
+                              }
+                            },
+                            "Platform_answer_queue_once": {
+                              "type": "If",
+                              "expression": {
+                                "equals": [
+                                  "@equals(length(body('Platform_answer_existing_delivery')?['value']),0)",
+                                  true
+                                ]
+                              },
+                              "actions": {
+                                "Platform_answer_create_delivery_intent": {
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                      "connectionName": "shared_commondataserviceforapps",
+                                      "connectionReferenceName": "shared_commondataserviceforapps",
+                                      "operationId": "CreateRecord"
+                                    },
+                                    "parameters": {
+                                      "entityName": "sams_notificationdeliveries",
+                                      "item/sams_name": "@concat(coalesce(body('Get_case')?['sams_usecasenumber'],'Use case'),' / info-answered')",
+                                      "item/sams_eventkey": "@outputs('Platform_answer_event_key')",
+                                      "item/sams_cycle": "@variables('Cycle')",
+                                      "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',body('Get_case')?['sams_usecaseid'],')')",
+                                      "item/sams_event": "info-answered",
+                                      "item/sams_domain": 726410000,
+                                      "item/sams_channel": 726410000,
+                                      "item/sams_recipient": "@if(and(lessOrEquals(length(trim(coalesce(items('For_each_Platform_answer_recipient'),''))),320),equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_platformdestination'],726410000)),726410000)),if(empty(trim(coalesce(items('For_each_Platform_answer_recipient'),''))),null,toLower(trim(items('For_each_Platform_answer_recipient')))),null)",
+                                      "item/sams_destination": "@if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_platformdestination'],726410000))",
+                                      "item/sams_subject": "@concat(if(equals(outputs('Configuration')?['sams_testonly'],true),'Delivery preview - ',''),'Update: Requester answered – ',coalesce(body('Get_case')?['sams_usecasenumber'],''))",
+                                      "item/sams_message": "@concat('Update: Requester answered',decodeUriComponent('%0A'),coalesce(body('Get_case')?['sams_usecasenumber'],''),' · ',coalesce(body('Get_case')?['sams_name'],''),if(empty(body('Get_case')?['sams_submitteremail']),'',concat(decodeUriComponent('%0A'),'Requested by ',outputs('Requester_name'),if(empty(body('Get_case')?['sams_department']),'',concat(' · ',body('Get_case')?['sams_department'])))),if(equals(body('Get_case')?['sams_estimatedmonthlycredits'],null),'',concat(decodeUriComponent('%0A'),'Estimated credits: ',formatNumber(body('Get_case')?['sams_estimatedmonthlycredits'],'#,##0'),' a month')),if(empty(trim(coalesce(body('Parse_requester_changes')?['summary'],''))),'',concat(decodeUriComponent('%0A'),decodeUriComponent('%0A'),trim(body('Parse_requester_changes')?['summary']))),decodeUriComponent('%0A'),decodeUriComponent('%0A'),'Check the change in the case Activity, then resume your review (Save draft or Save & continue).')",
+                                      "item/sams_deliverystate": "@if(lessOrEquals(length(trim(coalesce(items('For_each_Platform_answer_recipient'),''))),320),726410000,726410003)",
+                                      "item/sams_error": "@if(lessOrEquals(length(trim(coalesce(items('For_each_Platform_answer_recipient'),''))),320),null,'No provider call made. The configured recipient/destination exceeds the supported length; repair routing. No fallback recipient was used.')",
+                                      "item/sams_istest": "@equals(outputs('Configuration')?['sams_testonly'],true)",
+                                      "item/sams_team": "@if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_platformdestination'],726410000)),726410001),outputs('Configuration')?['sams_platformteamsteam'],null)",
+                                      "item/sams_channelid": "@if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_platformdestination'],726410000)),726410001),outputs('Configuration')?['sams_platformteamschannel'],null)",
+                                      "item/sams_chat": "@if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_platformdestination'],726410000)),726410002),outputs('Configuration')?['sams_platformteamschat'],null)"
+                                    },
+                                    "authentication": "@parameters('$authentication')",
+                                    "retryPolicy": {
+                                      "type": "none"
+                                    }
+                                  },
+                                  "runAfter": {}
+                                }
+                              },
+                              "else": {
+                                "actions": {}
+                              },
+                              "runAfter": {
+                                "Platform_answer_existing_delivery": [
+                                  "Succeeded"
+                                ]
+                              }
+                            }
+                          },
+                          "runtimeConfiguration": {
+                            "concurrency": {
+                              "repetitions": 1
+                            }
+                          },
+                          "runAfter": {
+                            "Platform_answer_recipients": [
+                              "Succeeded"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Requester_name": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Alert_Security_answer": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@and(contains(body('Asking_domains'),726410003),equals(outputs('Configuration')?['sams_securityenabled'],true),equals(outputs('Configuration')?['sams_securityteamsenabled'],true))",
+                          true
+                        ]
+                      },
+                      "actions": {
+                        "Security_answer_recipients": {
+                          "type": "Compose",
+                          "inputs": "@if(equals(outputs('Configuration')?['sams_testonly'],true),createArray(outputs('Configuration')?['sams_testrecipient']),if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_securitydestination'],726410000)),726410000),split(replace(coalesce(outputs('Configuration')?['sams_securityrecipients'],''),',',';'),';'),createArray(if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_securitydestination'],726410000)),726410001),outputs('Configuration')?['sams_securityteamschannel'],outputs('Configuration')?['sams_securityteamschat']))))",
+                          "runAfter": {}
+                        },
+                        "For_each_Security_answer_recipient": {
+                          "type": "Foreach",
+                          "foreach": "@outputs('Security_answer_recipients')",
+                          "actions": {
+                            "Security_answer_event_key": {
+                              "type": "Compose",
+                              "inputs": "@concat(body('Get_case')?['sams_usecaseid'],'|',variables('Cycle'),'|','info-answered','|','726410001','|','726410000','|',if(lessOrEquals(length(trim(coalesce(items('For_each_Security_answer_recipient'),''))),320),toLower(trim(coalesce(items('For_each_Security_answer_recipient'),''))),'invalid-recipient'),'|',coalesce(string(body('Get_update_request')?['sams_inforequestid']),''))",
+                              "runAfter": {}
+                            },
+                            "Security_answer_existing_delivery": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "connectionName": "shared_commondataserviceforapps",
+                                  "connectionReferenceName": "shared_commondataserviceforapps",
+                                  "operationId": "ListRecords"
+                                },
+                                "parameters": {
+                                  "entityName": "sams_notificationdeliveries",
+                                  "$select": "sams_notificationdeliveryid,sams_deliverystate",
+                                  "$filter": "sams_eventkey eq '@{replace(outputs('Security_answer_event_key'),'''','''''')}'"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              },
+                              "runAfter": {
+                                "Security_answer_event_key": [
+                                  "Succeeded"
+                                ]
+                              }
+                            },
+                            "Security_answer_queue_once": {
+                              "type": "If",
+                              "expression": {
+                                "equals": [
+                                  "@equals(length(body('Security_answer_existing_delivery')?['value']),0)",
+                                  true
+                                ]
+                              },
+                              "actions": {
+                                "Security_answer_create_delivery_intent": {
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                      "connectionName": "shared_commondataserviceforapps",
+                                      "connectionReferenceName": "shared_commondataserviceforapps",
+                                      "operationId": "CreateRecord"
+                                    },
+                                    "parameters": {
+                                      "entityName": "sams_notificationdeliveries",
+                                      "item/sams_name": "@concat(coalesce(body('Get_case')?['sams_usecasenumber'],'Use case'),' / info-answered')",
+                                      "item/sams_eventkey": "@outputs('Security_answer_event_key')",
+                                      "item/sams_cycle": "@variables('Cycle')",
+                                      "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',body('Get_case')?['sams_usecaseid'],')')",
+                                      "item/sams_event": "info-answered",
+                                      "item/sams_domain": 726410001,
+                                      "item/sams_channel": 726410000,
+                                      "item/sams_recipient": "@if(and(lessOrEquals(length(trim(coalesce(items('For_each_Security_answer_recipient'),''))),320),equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_securitydestination'],726410000)),726410000)),if(empty(trim(coalesce(items('For_each_Security_answer_recipient'),''))),null,toLower(trim(items('For_each_Security_answer_recipient')))),null)",
+                                      "item/sams_destination": "@if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_securitydestination'],726410000))",
+                                      "item/sams_subject": "@concat(if(equals(outputs('Configuration')?['sams_testonly'],true),'Delivery preview - ',''),'Update: Requester answered – ',coalesce(body('Get_case')?['sams_usecasenumber'],''))",
+                                      "item/sams_message": "@concat('Update: Requester answered',decodeUriComponent('%0A'),coalesce(body('Get_case')?['sams_usecasenumber'],''),' · ',coalesce(body('Get_case')?['sams_name'],''),if(empty(body('Get_case')?['sams_submitteremail']),'',concat(decodeUriComponent('%0A'),'Requested by ',outputs('Requester_name'),if(empty(body('Get_case')?['sams_department']),'',concat(' · ',body('Get_case')?['sams_department'])))),if(equals(body('Get_case')?['sams_estimatedmonthlycredits'],null),'',concat(decodeUriComponent('%0A'),'Estimated credits: ',formatNumber(body('Get_case')?['sams_estimatedmonthlycredits'],'#,##0'),' a month')),if(empty(trim(coalesce(body('Parse_requester_changes')?['summary'],''))),'',concat(decodeUriComponent('%0A'),decodeUriComponent('%0A'),trim(body('Parse_requester_changes')?['summary']))),decodeUriComponent('%0A'),decodeUriComponent('%0A'),'Check the change in the case Activity, then resume your review (Save draft or Save & continue).')",
+                                      "item/sams_deliverystate": "@if(lessOrEquals(length(trim(coalesce(items('For_each_Security_answer_recipient'),''))),320),726410000,726410003)",
+                                      "item/sams_error": "@if(lessOrEquals(length(trim(coalesce(items('For_each_Security_answer_recipient'),''))),320),null,'No provider call made. The configured recipient/destination exceeds the supported length; repair routing. No fallback recipient was used.')",
+                                      "item/sams_istest": "@equals(outputs('Configuration')?['sams_testonly'],true)",
+                                      "item/sams_team": "@if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_securitydestination'],726410000)),726410001),outputs('Configuration')?['sams_securityteamsteam'],null)",
+                                      "item/sams_channelid": "@if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_securitydestination'],726410000)),726410001),outputs('Configuration')?['sams_securityteamschannel'],null)",
+                                      "item/sams_chat": "@if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_securitydestination'],726410000)),726410002),outputs('Configuration')?['sams_securityteamschat'],null)"
+                                    },
+                                    "authentication": "@parameters('$authentication')",
+                                    "retryPolicy": {
+                                      "type": "none"
+                                    }
+                                  },
+                                  "runAfter": {}
+                                }
+                              },
+                              "else": {
+                                "actions": {}
+                              },
+                              "runAfter": {
+                                "Security_answer_existing_delivery": [
+                                  "Succeeded"
+                                ]
+                              }
+                            }
+                          },
+                          "runtimeConfiguration": {
+                            "concurrency": {
+                              "repetitions": 1
+                            }
+                          },
+                          "runAfter": {
+                            "Security_answer_recipients": [
+                              "Succeeded"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Alert_Platform_answer": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Alert_Finance_answer": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@and(contains(body('Asking_domains'),726410001),equals(outputs('Configuration')?['sams_financeenabled'],true),equals(outputs('Configuration')?['sams_financeteamsenabled'],true))",
+                          true
+                        ]
+                      },
+                      "actions": {
+                        "Finance_answer_recipients": {
+                          "type": "Compose",
+                          "inputs": "@if(equals(outputs('Configuration')?['sams_testonly'],true),createArray(outputs('Configuration')?['sams_testrecipient']),if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_financedestination'],726410000)),726410000),split(replace(coalesce(outputs('Configuration')?['sams_financerecipients'],''),',',';'),';'),createArray(if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_financedestination'],726410000)),726410001),outputs('Configuration')?['sams_financeteamschannel'],outputs('Configuration')?['sams_financeteamschat']))))",
+                          "runAfter": {}
+                        },
+                        "For_each_Finance_answer_recipient": {
+                          "type": "Foreach",
+                          "foreach": "@outputs('Finance_answer_recipients')",
+                          "actions": {
+                            "Finance_answer_event_key": {
+                              "type": "Compose",
+                              "inputs": "@concat(body('Get_case')?['sams_usecaseid'],'|',variables('Cycle'),'|','info-answered','|','726410002','|','726410000','|',if(lessOrEquals(length(trim(coalesce(items('For_each_Finance_answer_recipient'),''))),320),toLower(trim(coalesce(items('For_each_Finance_answer_recipient'),''))),'invalid-recipient'),'|',coalesce(string(body('Get_update_request')?['sams_inforequestid']),''))",
+                              "runAfter": {}
+                            },
+                            "Finance_answer_existing_delivery": {
+                              "type": "OpenApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                  "connectionName": "shared_commondataserviceforapps",
+                                  "connectionReferenceName": "shared_commondataserviceforapps",
+                                  "operationId": "ListRecords"
+                                },
+                                "parameters": {
+                                  "entityName": "sams_notificationdeliveries",
+                                  "$select": "sams_notificationdeliveryid,sams_deliverystate",
+                                  "$filter": "sams_eventkey eq '@{replace(outputs('Finance_answer_event_key'),'''','''''')}'"
+                                },
+                                "authentication": "@parameters('$authentication')"
+                              },
+                              "runAfter": {
+                                "Finance_answer_event_key": [
+                                  "Succeeded"
+                                ]
+                              }
+                            },
+                            "Finance_answer_queue_once": {
+                              "type": "If",
+                              "expression": {
+                                "equals": [
+                                  "@equals(length(body('Finance_answer_existing_delivery')?['value']),0)",
+                                  true
+                                ]
+                              },
+                              "actions": {
+                                "Finance_answer_create_delivery_intent": {
+                                  "type": "OpenApiConnection",
+                                  "inputs": {
+                                    "host": {
+                                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                                      "connectionName": "shared_commondataserviceforapps",
+                                      "connectionReferenceName": "shared_commondataserviceforapps",
+                                      "operationId": "CreateRecord"
+                                    },
+                                    "parameters": {
+                                      "entityName": "sams_notificationdeliveries",
+                                      "item/sams_name": "@concat(coalesce(body('Get_case')?['sams_usecasenumber'],'Use case'),' / info-answered')",
+                                      "item/sams_eventkey": "@outputs('Finance_answer_event_key')",
+                                      "item/sams_cycle": "@variables('Cycle')",
+                                      "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',body('Get_case')?['sams_usecaseid'],')')",
+                                      "item/sams_event": "info-answered",
+                                      "item/sams_domain": 726410002,
+                                      "item/sams_channel": 726410000,
+                                      "item/sams_recipient": "@if(and(lessOrEquals(length(trim(coalesce(items('For_each_Finance_answer_recipient'),''))),320),equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_financedestination'],726410000)),726410000)),if(empty(trim(coalesce(items('For_each_Finance_answer_recipient'),''))),null,toLower(trim(items('For_each_Finance_answer_recipient')))),null)",
+                                      "item/sams_destination": "@if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_financedestination'],726410000))",
+                                      "item/sams_subject": "@concat(if(equals(outputs('Configuration')?['sams_testonly'],true),'Delivery preview - ',''),'Update: Requester answered – ',coalesce(body('Get_case')?['sams_usecasenumber'],''))",
+                                      "item/sams_message": "@concat('Update: Requester answered',decodeUriComponent('%0A'),coalesce(body('Get_case')?['sams_usecasenumber'],''),' · ',coalesce(body('Get_case')?['sams_name'],''),if(empty(body('Get_case')?['sams_submitteremail']),'',concat(decodeUriComponent('%0A'),'Requested by ',outputs('Requester_name'),if(empty(body('Get_case')?['sams_department']),'',concat(' · ',body('Get_case')?['sams_department'])))),if(equals(body('Get_case')?['sams_estimatedmonthlycredits'],null),'',concat(decodeUriComponent('%0A'),'Estimated credits: ',formatNumber(body('Get_case')?['sams_estimatedmonthlycredits'],'#,##0'),' a month')),if(empty(trim(coalesce(body('Parse_requester_changes')?['summary'],''))),'',concat(decodeUriComponent('%0A'),decodeUriComponent('%0A'),trim(body('Parse_requester_changes')?['summary']))),decodeUriComponent('%0A'),decodeUriComponent('%0A'),'Check the change in the case Activity, then resume your review (Save draft or Save & continue).')",
+                                      "item/sams_deliverystate": "@if(lessOrEquals(length(trim(coalesce(items('For_each_Finance_answer_recipient'),''))),320),726410000,726410003)",
+                                      "item/sams_error": "@if(lessOrEquals(length(trim(coalesce(items('For_each_Finance_answer_recipient'),''))),320),null,'No provider call made. The configured recipient/destination exceeds the supported length; repair routing. No fallback recipient was used.')",
+                                      "item/sams_istest": "@equals(outputs('Configuration')?['sams_testonly'],true)",
+                                      "item/sams_team": "@if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_financedestination'],726410000)),726410001),outputs('Configuration')?['sams_financeteamsteam'],null)",
+                                      "item/sams_channelid": "@if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_financedestination'],726410000)),726410001),outputs('Configuration')?['sams_financeteamschannel'],null)",
+                                      "item/sams_chat": "@if(equals(if(equals(outputs('Configuration')?['sams_testonly'],true),726410000,coalesce(outputs('Configuration')?['sams_financedestination'],726410000)),726410002),outputs('Configuration')?['sams_financeteamschat'],null)"
+                                    },
+                                    "authentication": "@parameters('$authentication')",
+                                    "retryPolicy": {
+                                      "type": "none"
+                                    }
+                                  },
+                                  "runAfter": {}
+                                }
+                              },
+                              "else": {
+                                "actions": {}
+                              },
+                              "runAfter": {
+                                "Finance_answer_existing_delivery": [
+                                  "Succeeded"
+                                ]
+                              }
+                            }
+                          },
+                          "runtimeConfiguration": {
+                            "concurrency": {
+                              "repetitions": 1
+                            }
+                          },
+                          "runAfter": {
+                            "Finance_answer_recipients": [
+                              "Succeeded"
+                            ]
+                          }
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Alert_Security_answer": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "runAfter": {
+                    "Mark_update_applied": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Asking_team_alert_handled": {
+                  "type": "Compose",
+                  "inputs": "Answer alert attempted.",
+                  "runAfter": {
+                    "Alert_asking_team": [
+                      "Succeeded",
+                      "Failed",
+                      "Skipped",
+                      "TimedOut"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "Refuse_update": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "connectionName": "shared_commondataserviceforapps",
+                        "connectionReferenceName": "shared_commondataserviceforapps",
+                        "operationId": "UpdateOnlyRecord"
+                      },
+                      "parameters": {
+                        "entityName": "sams_inforequests",
+                        "recordId": "@body('Get_update_request')?['sams_inforequestid']",
+                        "item/sams_requeststatus": 726410002,
+                        "item/sams_answeredon": "@utcNow()",
+                        "item/sams_processingmessage": "Not applied. Only the requester can update their own idea, and only while it is Submitted or Needs info."
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    },
+                    "runAfter": {}
+                  }
+                }
+              },
+              "runAfter": {
+                "Parse_requester_changes": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Get_update_request": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Update_failed": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "UpdateOnlyRecord"
+            },
+            "parameters": {
+              "entityName": "sams_inforequests",
+              "recordId": "@body('Get_update_request')?['sams_inforequestid']",
+              "item/sams_requeststatus": 726410002,
+              "item/sams_answeredon": "@utcNow()",
+              "item/sams_processingmessage": "@concat('Not applied. The change could not be validated or saved; inspect run ',workflow()?['run']?['name'],'.')"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Process_update": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

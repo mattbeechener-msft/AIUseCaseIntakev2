@@ -1,0 +1,17 @@
+kind: McpTool
+authMode: Invoker
+connectionReference: sams_AgenticUseCaseIntake.cr.shared_commondataserviceforapps.1cb27825-ec8c-492b-87d1-d81ff3ffb694
+connectorId: /providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps
+operationId: InvokeMCP
+allowedTools:
+  - read_query
+  - create_record
+  - update_record
+  - search
+  - upsert_skill
+  - create_skill_resource
+  - describe
+  - search_data
+  - init_file_upload
+  - commit_file_upload
+  - file_download

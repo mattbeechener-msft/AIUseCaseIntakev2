@@ -1,0 +1,62 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<optionset Name="sams_caseeventkind" localizedName="Case Activity Kind" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <OptionSetType>picklist</OptionSetType>
+  <IsGlobal>1</IsGlobal>
+  <IntroducedVersion>2.3.1.0</IntroducedVersion>
+  <IsCustomizable>1</IsCustomizable>
+  <displaynames>
+    <displayname description="Case Activity Kind" languagecode="1033" />
+  </displaynames>
+  <options>
+    <option value="726410000" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Submitted" languagecode="1033" />
+      </labels>
+    </option>
+    <option value="726410001" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Credit forecast" languagecode="1033" />
+      </labels>
+    </option>
+    <option value="726410002" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Stage completed" languagecode="1033" />
+      </labels>
+    </option>
+    <option value="726410003" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Note" languagecode="1033" />
+      </labels>
+    </option>
+    <option value="726410004" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Information requested" languagecode="1033" />
+      </labels>
+    </option>
+    <option value="726410005" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Response received" languagecode="1033" />
+      </labels>
+    </option>
+    <option value="726410006" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Finance override" languagecode="1033" />
+      </labels>
+    </option>
+    <option value="726410007" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Connector decision" languagecode="1033" />
+      </labels>
+    </option>
+    <option value="726410008" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Final decision" languagecode="1033" />
+      </labels>
+    </option>
+    <option value="726410009" ExternalValue="" IsHidden="0">
+      <labels>
+        <label description="Reminder sent" languagecode="1033" />
+      </labels>
+    </option>
+  </options>
+</optionset>

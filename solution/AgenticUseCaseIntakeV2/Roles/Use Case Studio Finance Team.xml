@@ -1,0 +1,59 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Role id="{99be697f-e694-4523-8854-0d230fce1b75}" name="Use Case Studio Finance Team" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <IsCustomizable>1</IsCustomizable>
+  <IsAutoAssigned>0</IsAutoAssigned>
+  <RolePrivileges>
+    <RolePrivilege name="prvAppendsams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvAppendsams_CaseNote" level="Basic" />
+    <RolePrivilege name="prvAppendsams_FinanceCostLine" level="Global" />
+    <RolePrivilege name="prvAppendsams_FinanceEstimate" level="Global" />
+    <RolePrivilege name="prvAppendsams_InfoRequest" level="Basic" />
+    <RolePrivilege name="prvAppendsams_RoiActual" level="Global" />
+    <RolePrivilege name="prvAppendsams_RoiConfiguration" level="Global" />
+    <RolePrivilege name="prvAppendTosams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvAppendTosams_Connector" level="Global" />
+    <RolePrivilege name="prvAppendTosams_FinanceCostLine" level="Global" />
+    <RolePrivilege name="prvAppendTosams_FinanceEstimate" level="Global" />
+    <RolePrivilege name="prvAppendTosams_RoiActual" level="Global" />
+    <RolePrivilege name="prvAppendTosams_RoiConfiguration" level="Global" />
+    <RolePrivilege name="prvAppendTosams_UseCase" level="Global" />
+    <RolePrivilege name="prvCreatesams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvCreatesams_CaseNote" level="Basic" />
+    <RolePrivilege name="prvCreatesams_FinanceCostLine" level="Global" />
+    <RolePrivilege name="prvCreatesams_InfoRequest" level="Basic" />
+    <RolePrivilege name="prvCreatesams_RoiActual" level="Global" />
+    <RolePrivilege name="prvCreatesams_RoiConfiguration" level="Global" />
+    <RolePrivilege name="prvCreateSharePointData" level="Global" />
+    <RolePrivilege name="prvDeletesams_FinanceCostLine" level="Global" />
+    <RolePrivilege name="prvReadPluginAssembly" level="Global" />
+    <RolePrivilege name="prvReadPluginType" level="Global" />
+    <RolePrivilege name="prvReadsams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvReadsams_CaseEvent" level="Global" />
+    <RolePrivilege name="prvReadsams_CaseNote" level="Global" />
+    <RolePrivilege name="prvReadsams_Connector" level="Global" />
+    <RolePrivilege name="prvReadsams_ConnectorAssessment" level="Global" />
+    <RolePrivilege name="prvReadsams_DomainReview" level="Basic" />
+    <RolePrivilege name="prvReadsams_FinanceCostLine" level="Global" />
+    <RolePrivilege name="prvReadsams_FinanceEstimate" level="Global" />
+    <RolePrivilege name="prvReadsams_InfoRequest" level="Global" />
+    <RolePrivilege name="prvReadsams_ProductConfiguration" level="Global" />
+    <RolePrivilege name="prvReadsams_RoiActual" level="Global" />
+    <RolePrivilege name="prvReadsams_RoiConfiguration" level="Global" />
+    <RolePrivilege name="prvReadsams_UseCase" level="Global" />
+    <RolePrivilege name="prvReadsams_UseCaseSystem" level="Global" />
+    <RolePrivilege name="prvReadSdkMessage" level="Global" />
+    <RolePrivilege name="prvReadSdkMessageProcessingStep" level="Global" />
+    <RolePrivilege name="prvReadSdkMessageProcessingStepImage" level="Global" />
+    <RolePrivilege name="prvReadSharePointData" level="Global" />
+    <RolePrivilege name="prvReadSharePointDocument" level="Global" />
+    <RolePrivilege name="prvWritesams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvWritesams_CaseNote" level="Basic" />
+    <RolePrivilege name="prvWritesams_DomainReview" level="Basic" />
+    <RolePrivilege name="prvWritesams_FinanceCostLine" level="Global" />
+    <RolePrivilege name="prvWritesams_FinanceEstimate" level="Global" />
+    <RolePrivilege name="prvWritesams_InfoRequest" level="Basic" />
+    <RolePrivilege name="prvWritesams_RoiActual" level="Global" />
+    <RolePrivilege name="prvWritesams_RoiConfiguration" level="Global" />
+    <RolePrivilege name="prvWriteSharePointData" level="Global" />
+  </RolePrivileges>
+</Role>

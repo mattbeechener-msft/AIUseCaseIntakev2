@@ -1,0 +1,3 @@
+connectionReferences:
+  - connectionReferenceLogicalName: sams_AgenticUseCaseIntake.cr.shared_commondataserviceforapps.1cb27825-ec8c-492b-87d1-d81ff3ffb694
+    connectorId: /providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps

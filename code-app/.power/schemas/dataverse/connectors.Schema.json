@@ -1,0 +1,818 @@
+{
+  "name": "sams_connector",
+  "title": "Connectors",
+  "schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "x-ms-dataverse-entity": true,
+      "x-ms-dataverse-entityset": "sams_connectors",
+      "x-ms-dataverse-primary-id": "sams_connectorid",
+      "x-ms-dataverse-primary-name": "sams_name",
+      "properties": {
+        "createdby": {
+          "type": "string",
+          "title": "Created By",
+          "x-ms-dataverse-attribute": "createdby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedBy",
+          "x-ms-read-only": true
+        },
+        "createdbyname": {
+          "type": "string",
+          "title": "createdbyname",
+          "x-ms-dataverse-attribute": "createdbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdbyyominame": {
+          "type": "string",
+          "title": "createdbyyominame",
+          "x-ms-dataverse-attribute": "createdbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "createdon": {
+          "type": "string",
+          "title": "Created On",
+          "x-ms-dataverse-attribute": "createdon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "CreatedOn",
+          "x-ms-read-only": true
+        },
+        "createdonbehalfby": {
+          "type": "string",
+          "title": "Created By (Delegate)",
+          "x-ms-dataverse-attribute": "createdonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedOnBehalfBy",
+          "x-ms-read-only": true
+        },
+        "createdonbehalfbyname": {
+          "type": "string",
+          "title": "createdonbehalfbyname",
+          "x-ms-dataverse-attribute": "createdonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdonbehalfbyyominame": {
+          "type": "string",
+          "title": "createdonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "createdonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "importsequencenumber": {
+          "type": "string",
+          "title": "Import Sequence Number",
+          "x-ms-dataverse-attribute": "importsequencenumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "ImportSequenceNumber"
+        },
+        "modifiedby": {
+          "type": "string",
+          "title": "Modified By",
+          "x-ms-dataverse-attribute": "modifiedby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedBy",
+          "x-ms-read-only": true
+        },
+        "modifiedbyname": {
+          "type": "string",
+          "title": "modifiedbyname",
+          "x-ms-dataverse-attribute": "modifiedbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedbyyominame": {
+          "type": "string",
+          "title": "modifiedbyyominame",
+          "x-ms-dataverse-attribute": "modifiedbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "modifiedon": {
+          "type": "string",
+          "title": "Modified On",
+          "x-ms-dataverse-attribute": "modifiedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "ModifiedOn",
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfby": {
+          "type": "string",
+          "title": "Modified By (Delegate)",
+          "x-ms-dataverse-attribute": "modifiedonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedOnBehalfBy",
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfbyname": {
+          "type": "string",
+          "title": "modifiedonbehalfbyname",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedonbehalfbyyominame": {
+          "type": "string",
+          "title": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "overriddencreatedon": {
+          "type": "string",
+          "title": "Record Created On",
+          "x-ms-dataverse-attribute": "overriddencreatedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "OverriddenCreatedOn"
+        },
+        "ownerid": {
+          "type": "string",
+          "title": "Owner",
+          "x-ms-dataverse-attribute": "ownerid",
+          "x-ms-dataverse-type": "OwnerType",
+          "x-ms-schema-name": "OwnerId",
+          "required": true
+        },
+        "owneridname": {
+          "type": "string",
+          "title": "owneridname",
+          "x-ms-dataverse-attribute": "owneridname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwnerIdName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owneridtype": {
+          "type": "string",
+          "title": "owneridtype",
+          "x-ms-dataverse-attribute": "owneridtype",
+          "x-ms-dataverse-type": "EntityNameType",
+          "x-ms-schema-name": "OwnerIdType",
+          "required": true
+        },
+        "owneridyominame": {
+          "type": "string",
+          "title": "owneridyominame",
+          "x-ms-dataverse-attribute": "owneridyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwnerIdYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owningbusinessunit": {
+          "type": "string",
+          "title": "Owning Business Unit",
+          "x-ms-dataverse-attribute": "owningbusinessunit",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningBusinessUnit",
+          "x-ms-read-only": true
+        },
+        "owningbusinessunitname": {
+          "type": "string",
+          "title": "owningbusinessunitname",
+          "x-ms-dataverse-attribute": "owningbusinessunitname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OwningBusinessUnitName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "owningteam": {
+          "type": "string",
+          "title": "Owning Team",
+          "x-ms-dataverse-attribute": "owningteam",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningTeam",
+          "x-ms-read-only": true
+        },
+        "owninguser": {
+          "type": "string",
+          "title": "Owning User",
+          "x-ms-dataverse-attribute": "owninguser",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OwningUser",
+          "x-ms-read-only": true
+        },
+        "sams_actioncontrolavailable": {
+          "type": "string",
+          "title": "Action Control Available",
+          "x-ms-dataverse-attribute": "sams_actioncontrolavailable",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_ActionControlAvailable",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A",
+            "Unknown",
+            "Not evidenced - requires admin validation"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002,
+            726410003,
+            726410004
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "ee9b9602-54c3-f111-a05a-6045bd015987",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Control State",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_actioncontrolavailablename": {
+          "type": "string",
+          "title": "sams_actioncontrolavailablename",
+          "x-ms-dataverse-attribute": "sams_actioncontrolavailablename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_actioncontrolavailableName",
+          "x-ms-read-only": true
+        },
+        "sams_apiname": {
+          "type": "string",
+          "title": "Connector API Name",
+          "x-ms-dataverse-attribute": "sams_apiname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_ApiName",
+          "maxLength": 200
+        },
+        "sams_approvedby": {
+          "type": "string",
+          "title": "Approved By",
+          "x-ms-dataverse-attribute": "sams_approvedby",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_ApprovedBy",
+          "maxLength": 320
+        },
+        "sams_approvedon": {
+          "type": "string",
+          "title": "Approved On",
+          "x-ms-dataverse-attribute": "sams_approvedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "sams_ApprovedOn"
+        },
+        "sams_authenticationmodel": {
+          "type": "string",
+          "title": "Authentication Model",
+          "x-ms-dataverse-attribute": "sams_authenticationmodel",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_AuthenticationModel",
+          "maxLength": 200
+        },
+        "sams_connectorid": {
+          "type": "string",
+          "title": "Connector",
+          "x-ms-dataverse-attribute": "sams_connectorid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "sams_ConnectorId",
+          "x-ms-dataverse-primary-id": true,
+          "required": true,
+          "x-ms-keyType": "primary"
+        },
+        "sams_connectortype": {
+          "type": "string",
+          "title": "Connector Type",
+          "x-ms-dataverse-attribute": "sams_connectortype",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_ConnectorType",
+          "enum": [
+            "Microsoft productivity / fixed workload",
+            "Microsoft business platform",
+            "Enterprise database / ERP / line-of-business",
+            "HTTP / Webhook / Custom / Generic",
+            "Third-party SaaS",
+            "Unknown"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002,
+            726410003,
+            726410004,
+            726410005
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "d26319f6-53c3-f111-a05a-6045bd015987",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Connector Type",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_connectortypename": {
+          "type": "string",
+          "title": "sams_connectortypename",
+          "x-ms-dataverse-attribute": "sams_connectortypename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_connectortypeName",
+          "x-ms-read-only": true
+        },
+        "sams_datamovement": {
+          "type": "string",
+          "title": "Data Movement Capability",
+          "x-ms-dataverse-attribute": "sams_datamovement",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_DataMovement",
+          "enum": [
+            "Read only",
+            "Write only",
+            "Read + Write",
+            "Trigger + Read/Write",
+            "Delete/Admin/Execute capable",
+            "Unknown"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002,
+            726410003,
+            726410004,
+            726410005
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "2a141efc-53c3-f111-a05c-70a8a5b10a71",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Data Movement Capability",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_datamovementname": {
+          "type": "string",
+          "title": "sams_datamovementname",
+          "x-ms-dataverse-attribute": "sams_datamovementname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_datamovementName",
+          "x-ms-read-only": true
+        },
+        "sams_documentationurl": {
+          "type": "string",
+          "title": "Connector Documentation URL",
+          "x-ms-dataverse-attribute": "sams_documentationurl",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_DocumentationUrl",
+          "maxLength": 1000
+        },
+        "sams_endpointfilteringavailable": {
+          "type": "string",
+          "title": "Endpoint Filtering Available",
+          "x-ms-dataverse-attribute": "sams_endpointfilteringavailable",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_EndpointFilteringAvailable",
+          "enum": [
+            "Yes",
+            "No",
+            "N/A",
+            "Unknown",
+            "Not evidenced - requires admin validation"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002,
+            726410003,
+            726410004
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "ee9b9602-54c3-f111-a05a-6045bd015987",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Control State",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_endpointfilteringavailablename": {
+          "type": "string",
+          "title": "sams_endpointfilteringavailablename",
+          "x-ms-dataverse-attribute": "sams_endpointfilteringavailablename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_endpointfilteringavailableName",
+          "x-ms-read-only": true
+        },
+        "sams_endpointflexibility": {
+          "type": "string",
+          "title": "Endpoint Flexibility",
+          "x-ms-dataverse-attribute": "sams_endpointflexibility",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_EndpointFlexibility",
+          "enum": [
+            "Fixed destination / no maker choice",
+            "Limited to approved organizational endpoint",
+            "Maker selectable tenant endpoint",
+            "Maker selectable external endpoint",
+            "Arbitrary URL/host",
+            "Unknown"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002,
+            726410003,
+            726410004,
+            726410005
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "ea131efc-53c3-f111-a05c-70a8a5b10a71",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Endpoint Flexibility",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_endpointflexibilityname": {
+          "type": "string",
+          "title": "sams_endpointflexibilityname",
+          "x-ms-dataverse-attribute": "sams_endpointflexibilityname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_endpointflexibilityName",
+          "x-ms-read-only": true
+        },
+        "sams_endpointscope": {
+          "type": "string",
+          "title": "Endpoint Scope",
+          "x-ms-dataverse-attribute": "sams_endpointscope",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_EndpointScope",
+          "enum": [
+            "Fixed Microsoft tenant/workload",
+            "Fixed Microsoft business platform",
+            "Customer-hosted endpoint",
+            "Arbitrary URL / any endpoint",
+            "Fixed third-party SaaS",
+            "Unknown"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002,
+            726410003,
+            726410004,
+            726410005
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "316419f6-53c3-f111-a05a-6045bd015987",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Endpoint Scope",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_endpointscopename": {
+          "type": "string",
+          "title": "sams_endpointscopename",
+          "x-ms-dataverse-attribute": "sams_endpointscopename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_endpointscopeName",
+          "x-ms-read-only": true
+        },
+        "sams_humanverified": {
+          "type": "string",
+          "title": "Classification Verified by Customer Governance",
+          "x-ms-dataverse-attribute": "sams_humanverified",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "sams_HumanVerified",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "d59279eb-9cc8-f111-a05c-6045bd015987",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Classification Verified by Customer Governance",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "sams_humanverifiedname": {
+          "type": "string",
+          "title": "sams_humanverifiedname",
+          "x-ms-dataverse-attribute": "sams_humanverifiedname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_humanverifiedName",
+          "x-ms-read-only": true
+        },
+        "sams_iscustom": {
+          "type": "string",
+          "title": "Custom Connector",
+          "x-ms-dataverse-attribute": "sams_iscustom",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "sams_IsCustom",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "0041f061-54c3-f111-a05a-6045bd015987",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Custom Connector",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "sams_iscustomname": {
+          "type": "string",
+          "title": "sams_iscustomname",
+          "x-ms-dataverse-attribute": "sams_iscustomname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_iscustomName",
+          "x-ms-read-only": true
+        },
+        "sams_lastsyncedon": {
+          "type": "string",
+          "title": "Last Synced On",
+          "x-ms-dataverse-attribute": "sams_lastsyncedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "sams_LastSyncedOn"
+        },
+        "sams_minimumfloorid": {
+          "type": "string",
+          "title": "Minimum DLP Floor",
+          "x-ms-dataverse-attribute": "sams_minimumfloorid",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "sams_MinimumFloorId"
+        },
+        "sams_minimumflooridname": {
+          "type": "string",
+          "title": "sams_minimumflooridname",
+          "x-ms-dataverse-attribute": "sams_minimumflooridname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_MinimumFloorIdName",
+          "x-ms-read-only": true,
+          "maxLength": 850
+        },
+        "sams_name": {
+          "type": "string",
+          "title": "Connector Name",
+          "x-ms-dataverse-attribute": "sams_name",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_Name",
+          "x-ms-dataverse-primary-name": true,
+          "maxLength": 850
+        },
+        "sams_publisher": {
+          "type": "string",
+          "title": "Publisher",
+          "x-ms-dataverse-attribute": "sams_publisher",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_Publisher",
+          "maxLength": 200
+        },
+        "sams_rationale": {
+          "type": "string",
+          "title": "Classification Rationale",
+          "x-ms-dataverse-attribute": "sams_rationale",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "sams_Rationale",
+          "maxLength": 4000
+        },
+        "sams_registrystatus": {
+          "type": "string",
+          "title": "Registry Status",
+          "x-ms-dataverse-attribute": "sams_registrystatus",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_RegistryStatus",
+          "enum": [
+            "Approved",
+            "Proposed",
+            "Unclassified",
+            "Blocked",
+            "Retired"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002,
+            726410003,
+            726410004
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "05b5b8ef-53c3-f111-a05c-70a8a5b10a71",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Registry Status",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_registrystatusname": {
+          "type": "string",
+          "title": "sams_registrystatusname",
+          "x-ms-dataverse-attribute": "sams_registrystatusname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_registrystatusName",
+          "x-ms-read-only": true
+        },
+        "sams_source": {
+          "type": "string",
+          "title": "Source",
+          "x-ms-dataverse-attribute": "sams_source",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_Source",
+          "maxLength": 50
+        },
+        "sams_tier": {
+          "type": "string",
+          "title": "Tier",
+          "x-ms-dataverse-attribute": "sams_tier",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_Tier",
+          "enum": [
+            "Standard",
+            "Premium",
+            "Custom",
+            "Unknown"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002,
+            726410003
+          ],
+          "Color": [
+            null,
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "cf837f00-54c3-f111-a05c-70a8a5b2ff44",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Connector Tier",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_tiername": {
+          "type": "string",
+          "title": "sams_tiername",
+          "x-ms-dataverse-attribute": "sams_tiername",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_tierName",
+          "x-ms-read-only": true
+        },
+        "statecode": {
+          "type": "string",
+          "title": "Status",
+          "x-ms-dataverse-attribute": "statecode",
+          "x-ms-dataverse-type": "StateType",
+          "x-ms-schema-name": "statecode",
+          "required": true,
+          "enum": [
+            "Active",
+            "Inactive"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "ef587d97-5c53-4ae2-8b14-f5ee0b332efc",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Status",
+          "x-ms-optionSetType": "State"
+        },
+        "statecodename": {
+          "type": "string",
+          "title": "statecodename",
+          "x-ms-dataverse-attribute": "statecodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statecodeName",
+          "x-ms-read-only": true
+        },
+        "statuscode": {
+          "type": "string",
+          "title": "Status Reason",
+          "x-ms-dataverse-attribute": "statuscode",
+          "x-ms-dataverse-type": "StatusType",
+          "x-ms-schema-name": "statuscode",
+          "enum": [
+            "Active",
+            "Inactive"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "66c2a2d9-9f5b-4b4b-882a-1bd8b71be8e3",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Status Reason",
+          "x-ms-optionSetType": "Status"
+        },
+        "statuscodename": {
+          "type": "string",
+          "title": "statuscodename",
+          "x-ms-dataverse-attribute": "statuscodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statuscodeName",
+          "x-ms-read-only": true
+        },
+        "timezoneruleversionnumber": {
+          "type": "string",
+          "title": "Time Zone Rule Version Number",
+          "x-ms-dataverse-attribute": "timezoneruleversionnumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "TimeZoneRuleVersionNumber"
+        },
+        "utcconversiontimezonecode": {
+          "type": "string",
+          "title": "UTC Conversion Time Zone Code",
+          "x-ms-dataverse-attribute": "utcconversiontimezonecode",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "UTCConversionTimeZoneCode"
+        },
+        "versionnumber": {
+          "type": "string",
+          "title": "Version Number",
+          "x-ms-dataverse-attribute": "versionnumber",
+          "x-ms-dataverse-type": "BigIntType",
+          "x-ms-schema-name": "VersionNumber",
+          "x-ms-read-only": true
+        }
+      },
+      "required": [
+        "createdbyyominame",
+        "createdonbehalfbyyominame",
+        "modifiedbyyominame",
+        "modifiedonbehalfbyyominame",
+        "ownerid",
+        "owneridname",
+        "owneridtype",
+        "owneridyominame",
+        "owningbusinessunitname",
+        "sams_connectorid",
+        "statecode"
+      ]
+    }
+  }
+}

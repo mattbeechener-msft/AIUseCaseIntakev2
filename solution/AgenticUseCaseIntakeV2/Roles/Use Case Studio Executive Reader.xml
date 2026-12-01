@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Role id="{a25118a1-e7fb-449a-8402-93b9ce2ebe0f}" name="Use Case Studio Executive Reader" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <IsCustomizable>1</IsCustomizable>
+  <IsAutoAssigned>0</IsAutoAssigned>
+  <RolePrivileges>
+    <RolePrivilege name="prvAppendTosams_Connector" level="Global" />
+    <RolePrivilege name="prvAppendTosams_UseCase" level="Global" />
+    <RolePrivilege name="prvCreateSharePointData" level="Global" />
+    <RolePrivilege name="prvReadPluginAssembly" level="Global" />
+    <RolePrivilege name="prvReadPluginType" level="Global" />
+    <RolePrivilege name="prvReadsams_BusinessOutcome" level="Global" />
+    <RolePrivilege name="prvReadsams_CaseEvent" level="Global" />
+    <RolePrivilege name="prvReadsams_CaseNote" level="Global" />
+    <RolePrivilege name="prvReadsams_Connector" level="Global" />
+    <RolePrivilege name="prvReadsams_ConnectorAssessment" level="Global" />
+    <RolePrivilege name="prvReadsams_FinanceCostLine" level="Global" />
+    <RolePrivilege name="prvReadsams_FinanceEstimate" level="Global" />
+    <RolePrivilege name="prvReadsams_InfoRequest" level="Global" />
+    <RolePrivilege name="prvReadsams_ProductConfiguration" level="Global" />
+    <RolePrivilege name="prvReadsams_RoiActual" level="Global" />
+    <RolePrivilege name="prvReadsams_RoiConfiguration" level="Global" />
+    <RolePrivilege name="prvReadsams_UseCase" level="Global" />
+    <RolePrivilege name="prvReadsams_UseCaseSystem" level="Global" />
+    <RolePrivilege name="prvReadSdkMessage" level="Global" />
+    <RolePrivilege name="prvReadSdkMessageProcessingStep" level="Global" />
+    <RolePrivilege name="prvReadSdkMessageProcessingStepImage" level="Global" />
+    <RolePrivilege name="prvReadSharePointData" level="Global" />
+    <RolePrivilege name="prvReadSharePointDocument" level="Global" />
+    <RolePrivilege name="prvWriteSharePointData" level="Global" />
+  </RolePrivileges>
+</Role>

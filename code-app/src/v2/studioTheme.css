@@ -1,0 +1,86 @@
+:root {
+  color-scheme: light;
+  --cp-bg: #f7f4ef;
+  --cp-bg-elevated: #fcfbf8;
+  --cp-surface: #ffffff;
+  --cp-surface-soft: #f5f5f5;
+  --cp-border: #dedede;
+  --cp-border-strong: #8f8f8f;
+  --cp-text: #242424;
+  --cp-text-muted: #5c5c5c;
+  --cp-text-soft: #6f6f6f;
+  --cp-accent: #b11f4b;
+  --cp-accent-hover: #9a1a41;
+  --cp-accent-soft: rgba(177, 31, 75, 0.08);
+  --cp-accent-fg: #ffffff;
+  --cp-success: #16a34a;
+  --cp-danger: #dc2626;
+  --cp-warning: #f59e0b;
+  --cp-link: #0078d4;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.12);
+  --cp-overlay: rgba(255, 255, 255, 0.8);
+  --cp-panel: rgba(255, 255, 255, 0.86);
+  --cp-panel-strong: rgba(255, 255, 255, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.55);
+  --cp-highlight: rgba(177, 31, 75, 0.12);
+  --cp-input-bg: #ffffff;
+  --cp-input-border: #8f8f8f;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --cp-bg: #3d3b3a;
+  --cp-bg-elevated: #343231;
+  --cp-surface: #292929;
+  --cp-surface-soft: #2e2e2e;
+  --cp-border: #4a4a4a;
+  --cp-border-strong: #767676;
+  --cp-text: #ececec;
+  --cp-text-muted: #b8b8b8;
+  --cp-text-soft: #cccccc;
+  --cp-accent: #fd8ea1;
+  --cp-accent-hover: #fb7b91;
+  --cp-accent-soft: rgba(253, 142, 161, 0.14);
+  --cp-accent-fg: #1a1a1a;
+  --cp-success: #4ade80;
+  --cp-danger: #f87171;
+  --cp-warning: #fbbf24;
+  --cp-link: #4da6ff;
+  --cp-shadow: 0 18px 48px rgba(0, 0, 0, 0.32);
+  --cp-overlay: rgba(41, 41, 41, 0.88);
+  --cp-panel: rgba(41, 41, 41, 0.72);
+  --cp-panel-strong: rgba(41, 41, 41, 0.96);
+  --cp-sheen: rgba(255, 255, 255, 0.04);
+  --cp-highlight: rgba(253, 142, 161, 0.12);
+  --cp-input-bg: #1f1f1f;
+  --cp-input-border: #7a7a7a;
+}
+
+/*
+ * Dark-mode readability (v2.4). One palette for the whole Studio shell:
+ * - Legacy navy tokens (App.css) are mapped onto the warm-grey Studio palette, so inputs and panels match.
+ * - Text: primary #ececec (about 12:1 on panels); labels use primary text and 600 weight so they never read as hints;
+ *   secondary/hint text #b8b8b8 (about 8:1), above WCAG AA for small text.
+ * - Inputs are slightly darker than their panel with a 3:1+ border (WCAG 1.4.11) and a clear focus ring.
+ * - No pure black or white; elevation comes from lighter surfaces, not heavy shadows.
+ */
+.studio-shell {
+  --bg: var(--cp-bg);
+  --bg-2: var(--cp-bg-elevated);
+  --surface: var(--cp-surface);
+  --surface-2: var(--cp-input-bg);
+  --border: var(--cp-border);
+  --text: var(--cp-text);
+  --muted: var(--cp-text-muted);
+  color: var(--cp-text);
+}
+.studio-shell label { color: var(--cp-text); font-size: 13.5px; }
+.studio-shell .guided-fields > label, .studio-shell .guided-context > label, .studio-shell .guided-context fieldset > label, .studio-shell .v2-field > span, .studio-shell .cw-field > span { font-weight: 600; }
+.studio-shell label small, .studio-shell .guided-hint, .studio-shell .cw-field small { color: var(--cp-text-muted); font-weight: 400; }
+.studio-shell input:not([type='checkbox']):not([type='radio']), .studio-shell select, .studio-shell textarea {
+  border: 1px solid var(--cp-input-border); background: var(--cp-input-bg); color: var(--cp-text);
+}
+.studio-shell input::placeholder, .studio-shell textarea::placeholder { color: var(--cp-text-muted); opacity: 1; }
+.studio-shell input:hover:not(:disabled), .studio-shell select:hover:not(:disabled), .studio-shell textarea:hover:not(:disabled) { border-color: var(--cp-text-muted); }
+.studio-shell input:focus-visible, .studio-shell select:focus-visible, .studio-shell textarea:focus-visible { outline: 2px solid var(--cp-link); outline-offset: 1px; border-color: var(--cp-link); }
+.studio-shell input:disabled, .studio-shell select:disabled, .studio-shell textarea:disabled { opacity: .7; cursor: not-allowed; }
+.studio-shell input[type='checkbox'], .studio-shell input[type='radio'] { accent-color: var(--cp-link); }

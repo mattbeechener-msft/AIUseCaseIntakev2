@@ -1,0 +1,10 @@
+.app-tip {
+  position: fixed; z-index: 10000; left: 0; top: 0;
+  max-width: min(340px, calc(100vw - 16px)); padding: 8px 10px; border-radius: 6px;
+  background: #242424; color: #ffffff; border: 1px solid rgba(255, 255, 255, .18);
+  font: 400 12.5px/1.45 'Segoe UI', system-ui, -apple-system, sans-serif; text-align: left;
+  white-space: pre-line; overflow-wrap: anywhere; box-shadow: 0 6px 18px rgba(0, 0, 0, .3);
+  pointer-events: none;
+}
+.app-tip[hidden] { display: none; }
+@media (forced-colors: active) { .app-tip { border-color: CanvasText; } }

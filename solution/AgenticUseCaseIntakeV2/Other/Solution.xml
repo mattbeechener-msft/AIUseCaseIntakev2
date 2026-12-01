@@ -1,0 +1,222 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<ImportExportXml version="9.2.26103.175" SolutionPackageVersion="9.2" languagecode="1033" generatedBy="CrmLive" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" OrganizationVersion="9.2.26103.175" OrganizationSchemaType="Standard" CRMServerServiceabilityVersion="9.2.26103.00175">
+  <SolutionManifest>
+    <UniqueName>AgenticUseCaseIntakeV2</UniqueName>
+    <LocalizedNames>
+      <LocalizedName description="Agentic Use Case Intake" languagecode="1033" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="Agentic Use Case Intake v2.5: an intake agent that recommends the right Microsoft agentic tool and Copilot Credit band, guided Platform, Security and Finance reviews, a final decision, delivery and value tracking. After importing, open Agentic Use Case Studio v2 &gt; Configuration &gt; Set up with recommended defaults." languagecode="1033" />
+    </Descriptions>
+    <Version>2.5.0.0</Version>
+    <Managed>0</Managed>
+    <Publisher>
+      <UniqueName>SAMS</UniqueName>
+      <LocalizedNames>
+        <LocalizedName description="SAMS" languagecode="1033" />
+      </LocalizedNames>
+      <Descriptions />
+      <EMailAddress xsi:nil="true"></EMailAddress>
+      <SupportingWebsiteUrl xsi:nil="true"></SupportingWebsiteUrl>
+      <CustomizationPrefix>sams</CustomizationPrefix>
+      <CustomizationOptionValuePrefix>52848</CustomizationOptionValuePrefix>
+      <Addresses>
+        <Address>
+          <AddressNumber>1</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+        <Address>
+          <AddressNumber>2</AddressNumber>
+          <AddressTypeCode>1</AddressTypeCode>
+          <City xsi:nil="true"></City>
+          <County xsi:nil="true"></County>
+          <Country xsi:nil="true"></Country>
+          <Fax xsi:nil="true"></Fax>
+          <FreightTermsCode xsi:nil="true"></FreightTermsCode>
+          <ImportSequenceNumber xsi:nil="true"></ImportSequenceNumber>
+          <Latitude xsi:nil="true"></Latitude>
+          <Line1 xsi:nil="true"></Line1>
+          <Line2 xsi:nil="true"></Line2>
+          <Line3 xsi:nil="true"></Line3>
+          <Longitude xsi:nil="true"></Longitude>
+          <Name xsi:nil="true"></Name>
+          <PostalCode xsi:nil="true"></PostalCode>
+          <PostOfficeBox xsi:nil="true"></PostOfficeBox>
+          <PrimaryContactName xsi:nil="true"></PrimaryContactName>
+          <ShippingMethodCode>1</ShippingMethodCode>
+          <StateOrProvince xsi:nil="true"></StateOrProvince>
+          <Telephone1 xsi:nil="true"></Telephone1>
+          <Telephone2 xsi:nil="true"></Telephone2>
+          <Telephone3 xsi:nil="true"></Telephone3>
+          <TimeZoneRuleVersionNumber xsi:nil="true"></TimeZoneRuleVersionNumber>
+          <UPSZone xsi:nil="true"></UPSZone>
+          <UTCOffset xsi:nil="true"></UTCOffset>
+          <UTCConversionTimeZoneCode xsi:nil="true"></UTCConversionTimeZoneCode>
+        </Address>
+      </Addresses>
+    </Publisher>
+    <RootComponents>
+      <RootComponent type="1" schemaName="sams_businessoutcome" behavior="0" />
+      <RootComponent type="1" schemaName="sams_caseevent" behavior="0" />
+      <RootComponent type="1" schemaName="sams_casenote" behavior="0" />
+      <RootComponent type="1" schemaName="sams_connector" behavior="0" />
+      <RootComponent type="1" schemaName="sams_connectorassessment" behavior="0" />
+      <RootComponent type="1" schemaName="sams_domainreview" behavior="0" />
+      <RootComponent type="1" schemaName="sams_financecostline" behavior="0" />
+      <RootComponent type="1" schemaName="sams_financeestimate" behavior="0" />
+      <RootComponent type="1" schemaName="sams_governanceclass" behavior="0" />
+      <RootComponent type="1" schemaName="sams_governancerule" behavior="0" />
+      <RootComponent type="1" schemaName="sams_inforequest" behavior="0" />
+      <RootComponent type="1" schemaName="sams_notificationdelivery" behavior="0" />
+      <RootComponent type="1" schemaName="sams_productconfiguration" behavior="0" />
+      <RootComponent type="1" schemaName="sams_roiactual" behavior="0" />
+      <RootComponent type="1" schemaName="sams_roiconfiguration" behavior="0" />
+      <RootComponent type="1" schemaName="sams_securitydecisionrequest" behavior="0" />
+      <RootComponent type="1" schemaName="sams_securityreview" behavior="0" />
+      <RootComponent type="1" schemaName="sams_usecase" behavior="0" />
+      <RootComponent type="1" schemaName="sams_usecasesystem" behavior="0" />
+      <RootComponent type="20" id="{13e3c836-37b8-f111-aaae-7c1e52408682}" behavior="0" />
+      <RootComponent type="20" id="{44ef8517-a9aa-46bc-a652-4c98a80ff427}" behavior="0" />
+      <RootComponent type="20" id="{5c5d7647-37b8-f111-aaae-7c1e5240ac7b}" behavior="0" />
+      <RootComponent type="20" id="{600099e0-00da-417b-a2cd-250e7eb3fd44}" behavior="0" />
+      <RootComponent type="20" id="{65c6b68f-4ecc-432a-88c3-cd5d14db3992}" behavior="0" />
+      <RootComponent type="20" id="{9216bb38-b4d3-4a20-9ba9-c8f34417b2e0}" behavior="0" />
+      <RootComponent type="20" id="{9789270e-299d-4d78-b5d3-b3a025138f76}" behavior="0" />
+      <RootComponent type="20" id="{99be697f-e694-4523-8854-0d230fce1b75}" behavior="0" />
+      <RootComponent type="20" id="{a25118a1-e7fb-449a-8402-93b9ce2ebe0f}" behavior="0" />
+      <RootComponent type="20" id="{ac7d9945-37b8-f111-aaae-7c1e52067fec}" behavior="0" />
+      <RootComponent type="20" id="{da7e5367-5a23-4933-bd72-fe30026c5472}" behavior="0" />
+      <RootComponent type="29" id="{0214edfd-b6a7-59b9-9112-b446d36cf61d}" behavior="0" />
+      <RootComponent type="29" id="{02a72a85-7d65-5782-b6ac-73db4e0b63eb}" behavior="0" />
+      <RootComponent type="29" id="{0d084d57-6a80-5c17-a998-59b2e7173d61}" behavior="0" />
+      <RootComponent type="29" id="{1c6c4afd-e50c-573a-847b-bff5eeeeb046}" behavior="0" />
+      <RootComponent type="29" id="{2195ffab-54fe-567e-831f-a028ad50e5d5}" behavior="0" />
+      <RootComponent type="29" id="{2dd06bdc-5568-543c-8b7d-d65fd4cb4f2e}" behavior="0" />
+      <RootComponent type="29" id="{39027f04-b97c-506f-bfa1-8b5db36305af}" behavior="0" />
+      <RootComponent type="29" id="{62bcd72e-47be-52e1-be93-6ade07b107f5}" behavior="0" />
+      <RootComponent type="29" id="{724b7244-aadf-57b3-b9e3-f09fece1c08c}" behavior="0" />
+      <RootComponent type="29" id="{789a4df7-9bc0-5681-b33a-9253422c6a21}" behavior="0" />
+      <RootComponent type="29" id="{7e4fcd76-0e01-5921-a71c-31e6885a842c}" behavior="0" />
+      <RootComponent type="29" id="{801ca23e-527c-5134-a7d0-429a99356fb8}" behavior="0" />
+      <RootComponent type="29" id="{84240763-78eb-5722-86a7-0927bfcf91b6}" behavior="0" />
+      <RootComponent type="29" id="{84ce6df8-6fbf-5b2e-b83b-81ea2f3c8164}" behavior="0" />
+      <RootComponent type="29" id="{867b4917-72d8-5e5c-8e0b-bc72c12549b0}" behavior="0" />
+      <RootComponent type="29" id="{9cc7ee6f-7e7b-5d54-aa01-e2e3a07a774f}" behavior="0" />
+      <RootComponent type="29" id="{9d45b673-ff54-5c44-b209-b694bfa78caa}" behavior="0" />
+      <RootComponent type="29" id="{9d61ed3e-c172-55c7-839c-bdbbc17a9af1}" behavior="0" />
+      <RootComponent type="29" id="{b50ec6df-aa3d-5b7b-85a6-72fe520c0636}" behavior="0" />
+      <RootComponent type="29" id="{d18370e4-82e9-508c-80b6-230cafa9825f}" behavior="0" />
+      <RootComponent type="29" id="{d415d4a8-14d3-51a8-bdbb-46ec446a23b5}" behavior="0" />
+      <RootComponent type="29" id="{eff3a6b8-cb9c-5d64-ac80-31e1220d8bc7}" behavior="0" />
+      <RootComponent type="300" schemaName="sams_agenticusecasestudiov2_21926" behavior="0" />
+      <RootComponent type="60" id="{f1d79625-4edb-59a1-aa63-dd9228a97f5f}" behavior="0" />
+      <RootComponent type="62" schemaName="agentic_use_case_hub_3fd1b32e" behavior="0" />
+      <RootComponent type="70" id="{1e41cb67-fc89-5ba5-a903-a7dc8fd9952a}" behavior="0" />
+      <RootComponent type="70" id="{32782e0a-474f-5bab-b35d-c3654ce99a39}" behavior="0" />
+      <RootComponent type="70" id="{7804a3db-e7ec-5b2c-b9ea-65794dbeacb6}" behavior="0" />
+      <RootComponent type="70" id="{af05aeab-7a39-5a41-b6cb-6ec9087d968f}" behavior="0" />
+      <RootComponent type="70" id="{c71d7c5c-afca-5f5b-a9f2-5af94134e2c2}" behavior="0" />
+      <RootComponent type="70" id="{dc0b6d18-121c-5a2d-a618-4a67c0397c8f}" behavior="0" />
+      <RootComponent type="70" id="{feae20a5-11b6-520a-bf28-97415e1fca97}" behavior="0" />
+      <RootComponent type="80" schemaName="agentic_use_case_hub_3fd1b32e" behavior="0" />
+      <RootComponent type="9" schemaName="sams_agentictool" behavior="0" />
+      <RootComponent type="9" schemaName="sams_assessmentdomain" behavior="0" />
+      <RootComponent type="9" schemaName="sams_assessmentsource" behavior="0" />
+      <RootComponent type="9" schemaName="sams_audience" behavior="0" />
+      <RootComponent type="9" schemaName="sams_benefitfocus" behavior="0" />
+      <RootComponent type="9" schemaName="sams_capabilities" behavior="0" />
+      <RootComponent type="9" schemaName="sams_caseeventkind" behavior="0" />
+      <RootComponent type="9" schemaName="sams_connectorapproval" behavior="0" />
+      <RootComponent type="9" schemaName="sams_connectorcasedecision" behavior="0" />
+      <RootComponent type="9" schemaName="sams_connectortier" behavior="0" />
+      <RootComponent type="9" schemaName="sams_connectortype" behavior="0" />
+      <RootComponent type="9" schemaName="sams_controlstate" behavior="0" />
+      <RootComponent type="9" schemaName="sams_copilotlicence" behavior="0" />
+      <RootComponent type="9" schemaName="sams_costlinekind" behavior="0" />
+      <RootComponent type="9" schemaName="sams_costtemplate" behavior="0" />
+      <RootComponent type="9" schemaName="sams_creditband" behavior="0" />
+      <RootComponent type="9" schemaName="sams_datamovement" behavior="0" />
+      <RootComponent type="9" schemaName="sams_datasources" behavior="0" />
+      <RootComponent type="9" schemaName="sams_decisionrequeststatus" behavior="0" />
+      <RootComponent type="9" schemaName="sams_domainreviewdecision" behavior="0" />
+      <RootComponent type="9" schemaName="sams_domainreviewstate" behavior="0" />
+      <RootComponent type="9" schemaName="sams_endpointflexibility" behavior="0" />
+      <RootComponent type="9" schemaName="sams_endpointscope" behavior="0" />
+      <RootComponent type="9" schemaName="sams_inforequeststatus" behavior="0" />
+      <RootComponent type="9" schemaName="sams_level" behavior="0" />
+      <RootComponent type="9" schemaName="sams_notificationchannel" behavior="0" />
+      <RootComponent type="9" schemaName="sams_notificationdomain" behavior="0" />
+      <RootComponent type="9" schemaName="sams_notificationstate" behavior="0" />
+      <RootComponent type="9" schemaName="sams_overallassessmentstate" behavior="0" />
+      <RootComponent type="9" schemaName="sams_placementassessment" behavior="0" />
+      <RootComponent type="9" schemaName="sams_predictability" behavior="0" />
+      <RootComponent type="9" schemaName="sams_registrystatus" behavior="0" />
+      <RootComponent type="9" schemaName="sams_ruleaction" behavior="0" />
+      <RootComponent type="9" schemaName="sams_ruleconditiontype" behavior="0" />
+      <RootComponent type="9" schemaName="sams_scenariotype" behavior="0" />
+      <RootComponent type="9" schemaName="sams_securitydecision" behavior="0" />
+      <RootComponent type="9" schemaName="sams_securityreviewstatus" behavior="0" />
+      <RootComponent type="9" schemaName="sams_sensitivity" behavior="0" />
+      <RootComponent type="9" schemaName="sams_systemaccess" behavior="0" />
+      <RootComponent type="9" schemaName="sams_systemtype" behavior="0" />
+      <RootComponent type="9" schemaName="sams_teamsdestination" behavior="0" />
+      <RootComponent type="9" schemaName="sams_urgency" behavior="0" />
+      <RootComponent type="9" schemaName="sams_usagechannel" behavior="0" />
+      <RootComponent type="9" schemaName="sams_usagefrequency" behavior="0" />
+      <RootComponent type="9" schemaName="sams_usecasestatus" behavior="0" />
+      <RootComponent type="9" schemaName="sams_usersband" behavior="0" />
+      <RootComponent type="9" schemaName="sams_valuequadrant" behavior="0" />
+      <RootComponent type="9" schemaName="sams_yesnounknown" behavior="0" />
+    </RootComponents>
+    <MissingDependencies>
+      <MissingDependency>
+        <Required type="1" schemaName="environmentvariabledefinition" displayName="Environment Variable Definition" solution="EnvironmentVariables (1.0.2406.4)">
+          <package appName="EnvironmentVariables" version="1.0.2406.4">EnvironmentVariablesSolutionAnchor (1.0.2406.4)</package>
+        </Required>
+        <Dependent type="300" schemaName="sams_agenticusecasestudiov2_21926" displayName="Agentic Use Case Studio v2" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="1" schemaName="environmentvariablevalue" displayName="Environment Variable Value" solution="EnvironmentVariables (1.0.2406.4)">
+          <package appName="EnvironmentVariables" version="1.0.2406.4">EnvironmentVariablesSolutionAnchor (1.0.2406.4)</package>
+        </Required>
+        <Dependent type="300" schemaName="sams_agenticusecasestudiov2_21926" displayName="Agentic Use Case Studio v2" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="61" schemaName="msdyn_/Images/AppModule_Default_Icon.png" displayName="msdyn_/Images/AppModule_Default_Icon.png" solution="AppModuleWebResources (2.5)">
+          <package appName="AppModule Web Resources Package" version="2.5">AppModuleWebResources (2.5)</package>
+        </Required>
+        <Dependent type="80" schemaName="agentic_use_case_hub_3fd1b32e" displayName="Agentic Use Case Hub" />
+      </MissingDependency>
+      <MissingDependency>
+        <Required type="SettingDefinition" displayName="AppChannel" solution="msdyn_AppFrameworkInfraExtensions (1.0.0.28)" id.uniquename="AppChannel">
+          <package appName="PowerAppsAppFramework Package" version="1.0.0.30">PowerAppsAppFramework_Anchor (1.0.0.30)</package>
+        </Required>
+        <Dependent type="AppSetting" displayName="parentappmoduleid.uniquename=agentic_use_case_hub_3fd1b32e,settingdefinitionid.uniquename=AppChannel" id.parentappmoduleid.uniquename="agentic_use_case_hub_3fd1b32e" id.settingdefinitionid.uniquename="AppChannel" />
+      </MissingDependency>
+    </MissingDependencies>
+  </SolutionManifest>
+</ImportExportXml>

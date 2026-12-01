@@ -1,0 +1,11 @@
+<botcomponent schemaname="sams_AgenticUseCaseIntake.skill.update-my-agentic-use-case_Up6d4T">
+  <componenttype>9</componenttype>
+  <description>Sends a change request for safe intake fields on the signed-in user's own agentic use case while it is Submitted or Needs info, after a before -&gt; after confirmation; a server flow checks and applies it.</description>
+  <iscustomizable>0</iscustomizable>
+  <name>update-my-agentic-use-case</name>
+  <parentbotid>
+    <schemaname>sams_AgenticUseCaseIntake</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

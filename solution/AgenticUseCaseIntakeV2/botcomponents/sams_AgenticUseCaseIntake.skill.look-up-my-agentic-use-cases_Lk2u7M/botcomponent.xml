@@ -1,0 +1,11 @@
+<botcomponent schemaname="sams_AgenticUseCaseIntake.skill.look-up-my-agentic-use-cases_Lk2u7M">
+  <componenttype>9</componenttype>
+  <description>Shows the signed-in user the status of their own submitted agentic use cases (by AUC number or all of them).</description>
+  <iscustomizable>0</iscustomizable>
+  <name>look-up-my-agentic-use-cases</name>
+  <parentbotid>
+    <schemaname>sams_AgenticUseCaseIntake</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>

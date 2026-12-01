@@ -1,0 +1,10 @@
+.setup-panel .section-title small { margin-left: 8px; font-weight: 400; }
+.setup-list { list-style: none; margin: 8px 0 14px; padding: 0; display: grid; gap: 8px; }
+.setup-list li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
+.setup-list li svg { width: 18px; height: 18px; flex: none; margin-top: 2px; color: var(--cp-link, #0078d4); }
+.setup-list li.is-done svg { color: var(--ok, #107c10); }
+.setup-link { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.setup-link .v2-field { flex: 1 1 380px; }
+.setup-spinner { display: inline-block; width: 16px; height: 16px; margin-right: 8px; border: 2px solid var(--cp-border, #c8c6c4); border-top-color: var(--cp-link, #0078d4); border-radius: 50%; animation: setup-spin 1s linear infinite; vertical-align: -2px; }
+@keyframes setup-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .setup-spinner { animation: none; } }

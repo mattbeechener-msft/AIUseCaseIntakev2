@@ -1,0 +1,824 @@
+{
+  "name": "sams_productconfiguration",
+  "title": "Product Configurations",
+  "schema": {
+    "type": "array",
+    "items": {
+      "type": "object",
+      "x-ms-dataverse-entity": true,
+      "x-ms-dataverse-entityset": "sams_productconfigurations",
+      "x-ms-dataverse-primary-id": "sams_productconfigurationid",
+      "x-ms-dataverse-primary-name": "sams_name",
+      "properties": {
+        "createdby": {
+          "type": "string",
+          "title": "Created By",
+          "x-ms-dataverse-attribute": "createdby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedBy",
+          "x-ms-read-only": true
+        },
+        "createdbyname": {
+          "type": "string",
+          "title": "createdbyname",
+          "x-ms-dataverse-attribute": "createdbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdbyyominame": {
+          "type": "string",
+          "title": "createdbyyominame",
+          "x-ms-dataverse-attribute": "createdbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "createdon": {
+          "type": "string",
+          "title": "Created On",
+          "x-ms-dataverse-attribute": "createdon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "CreatedOn",
+          "x-ms-read-only": true
+        },
+        "createdonbehalfby": {
+          "type": "string",
+          "title": "Created By (Delegate)",
+          "x-ms-dataverse-attribute": "createdonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "CreatedOnBehalfBy",
+          "x-ms-read-only": true
+        },
+        "createdonbehalfbyname": {
+          "type": "string",
+          "title": "createdonbehalfbyname",
+          "x-ms-dataverse-attribute": "createdonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "createdonbehalfbyyominame": {
+          "type": "string",
+          "title": "createdonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "createdonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "CreatedOnBehalfByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "importsequencenumber": {
+          "type": "string",
+          "title": "Import Sequence Number",
+          "x-ms-dataverse-attribute": "importsequencenumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "ImportSequenceNumber"
+        },
+        "modifiedby": {
+          "type": "string",
+          "title": "Modified By",
+          "x-ms-dataverse-attribute": "modifiedby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedBy",
+          "x-ms-read-only": true
+        },
+        "modifiedbyname": {
+          "type": "string",
+          "title": "modifiedbyname",
+          "x-ms-dataverse-attribute": "modifiedbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedbyyominame": {
+          "type": "string",
+          "title": "modifiedbyyominame",
+          "x-ms-dataverse-attribute": "modifiedbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "modifiedon": {
+          "type": "string",
+          "title": "Modified On",
+          "x-ms-dataverse-attribute": "modifiedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "ModifiedOn",
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfby": {
+          "type": "string",
+          "title": "Modified By (Delegate)",
+          "x-ms-dataverse-attribute": "modifiedonbehalfby",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "ModifiedOnBehalfBy",
+          "x-ms-read-only": true
+        },
+        "modifiedonbehalfbyname": {
+          "type": "string",
+          "title": "modifiedonbehalfbyname",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByName",
+          "x-ms-read-only": true,
+          "maxLength": 100
+        },
+        "modifiedonbehalfbyyominame": {
+          "type": "string",
+          "title": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-attribute": "modifiedonbehalfbyyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "ModifiedOnBehalfByYomiName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 100
+        },
+        "organizationid": {
+          "type": "string",
+          "title": "Organization Id",
+          "x-ms-dataverse-attribute": "organizationid",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "OrganizationId",
+          "x-ms-read-only": true
+        },
+        "organizationidname": {
+          "type": "string",
+          "title": "organizationidname",
+          "x-ms-dataverse-attribute": "organizationidname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "OrganizationIdName",
+          "x-ms-read-only": true,
+          "required": true,
+          "maxLength": 160
+        },
+        "overriddencreatedon": {
+          "type": "string",
+          "title": "Record Created On",
+          "x-ms-dataverse-attribute": "overriddencreatedon",
+          "x-ms-dataverse-type": "DateTimeType",
+          "x-ms-schema-name": "OverriddenCreatedOn"
+        },
+        "sams_appurl": {
+          "type": "string",
+          "title": "Code App Base URL",
+          "x-ms-dataverse-attribute": "sams_appurl",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_AppUrl",
+          "maxLength": 1000
+        },
+        "sams_code": {
+          "type": "string",
+          "title": "Configuration Code",
+          "x-ms-dataverse-attribute": "sams_code",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_Code",
+          "required": true,
+          "maxLength": 40
+        },
+        "sams_completionemailenabled": {
+          "type": "string",
+          "title": "Send Submitter Completion Email",
+          "x-ms-dataverse-attribute": "sams_completionemailenabled",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "sams_CompletionEmailEnabled",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "5d23970c-0bc9-f111-a05c-6045bd015987",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Send Submitter Completion Email",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "sams_completionemailenabledname": {
+          "type": "string",
+          "title": "sams_completionemailenabledname",
+          "x-ms-dataverse-attribute": "sams_completionemailenabledname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_completionemailenabledName",
+          "x-ms-read-only": true
+        },
+        "sams_emailbody": {
+          "type": "string",
+          "title": "Completion Email Template",
+          "x-ms-dataverse-attribute": "sams_emailbody",
+          "x-ms-dataverse-type": "MemoType",
+          "x-ms-schema-name": "sams_EmailBody",
+          "maxLength": 4000
+        },
+        "sams_emailsubject": {
+          "type": "string",
+          "title": "Completion Email Subject",
+          "x-ms-dataverse-attribute": "sams_emailsubject",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_EmailSubject",
+          "maxLength": 250
+        },
+        "sams_financedestination": {
+          "type": "string",
+          "title": "Finance Teams Destination",
+          "x-ms-dataverse-attribute": "sams_financedestination",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_FinanceDestination",
+          "enum": [
+            "Individuals",
+            "Channel",
+            "Existing group chat"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "df7ed3b0-0ac9-f111-a05c-6045bd015987",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Teams Destination",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_financedestinationname": {
+          "type": "string",
+          "title": "sams_financedestinationname",
+          "x-ms-dataverse-attribute": "sams_financedestinationname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_financedestinationName",
+          "x-ms-read-only": true
+        },
+        "sams_financeenabled": {
+          "type": "string",
+          "title": "Enable Finance Review",
+          "x-ms-dataverse-attribute": "sams_financeenabled",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "sams_FinanceEnabled",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "1d039a06-0bc9-f111-a05c-6045bd015987",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Enable Finance Review",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "sams_financeenabledname": {
+          "type": "string",
+          "title": "sams_financeenabledname",
+          "x-ms-dataverse-attribute": "sams_financeenabledname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_financeenabledName",
+          "x-ms-read-only": true
+        },
+        "sams_financerecipients": {
+          "type": "string",
+          "title": "Finance Individual Recipients",
+          "x-ms-dataverse-attribute": "sams_financerecipients",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_FinanceRecipients",
+          "maxLength": 2000
+        },
+        "sams_financeteamid": {
+          "type": "string",
+          "title": "Finance Owner Team",
+          "x-ms-dataverse-attribute": "sams_financeteamid",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "sams_FinanceTeamId"
+        },
+        "sams_financeteamidname": {
+          "type": "string",
+          "title": "sams_financeteamidname",
+          "x-ms-dataverse-attribute": "sams_financeteamidname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_FinanceTeamIdName",
+          "x-ms-read-only": true,
+          "maxLength": 160
+        },
+        "sams_financeteamidyominame": {
+          "type": "string",
+          "title": "sams_financeteamidyominame",
+          "x-ms-dataverse-attribute": "sams_financeteamidyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_FinanceTeamIdYomiName",
+          "x-ms-read-only": true,
+          "maxLength": 160
+        },
+        "sams_financeteamschannel": {
+          "type": "string",
+          "title": "Finance Teams Channel ID",
+          "x-ms-dataverse-attribute": "sams_financeteamschannel",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_FinanceTeamsChannel",
+          "maxLength": 300
+        },
+        "sams_financeteamschat": {
+          "type": "string",
+          "title": "Finance Existing Group Chat ID",
+          "x-ms-dataverse-attribute": "sams_financeteamschat",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_FinanceTeamsChat",
+          "maxLength": 300
+        },
+        "sams_financeteamsenabled": {
+          "type": "string",
+          "title": "Finance Teams Notifications Enabled",
+          "x-ms-dataverse-attribute": "sams_financeteamsenabled",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "sams_FinanceTeamsEnabled",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "b74a0632-0bc9-f111-a05c-70a8a5b10a71",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Finance Teams Notifications Enabled",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "sams_financeteamsenabledname": {
+          "type": "string",
+          "title": "sams_financeteamsenabledname",
+          "x-ms-dataverse-attribute": "sams_financeteamsenabledname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_financeteamsenabledName",
+          "x-ms-read-only": true
+        },
+        "sams_financeteamsteam": {
+          "type": "string",
+          "title": "Finance Teams Team ID",
+          "x-ms-dataverse-attribute": "sams_financeteamsteam",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_FinanceTeamsTeam",
+          "maxLength": 200
+        },
+        "sams_name": {
+          "type": "string",
+          "title": "Name",
+          "x-ms-dataverse-attribute": "sams_name",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_Name",
+          "x-ms-dataverse-primary-name": true,
+          "maxLength": 850
+        },
+        "sams_platformdestination": {
+          "type": "string",
+          "title": "Platform Teams Destination",
+          "x-ms-dataverse-attribute": "sams_platformdestination",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_PlatformDestination",
+          "enum": [
+            "Individuals",
+            "Channel",
+            "Existing group chat"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "df7ed3b0-0ac9-f111-a05c-6045bd015987",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Teams Destination",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_platformdestinationname": {
+          "type": "string",
+          "title": "sams_platformdestinationname",
+          "x-ms-dataverse-attribute": "sams_platformdestinationname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_platformdestinationName",
+          "x-ms-read-only": true
+        },
+        "sams_platformrecipients": {
+          "type": "string",
+          "title": "Platform Individual Recipients",
+          "x-ms-dataverse-attribute": "sams_platformrecipients",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_PlatformRecipients",
+          "maxLength": 2000
+        },
+        "sams_platformteamid": {
+          "type": "string",
+          "title": "Platform Owner Team",
+          "x-ms-dataverse-attribute": "sams_platformteamid",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "sams_PlatformTeamId"
+        },
+        "sams_platformteamidname": {
+          "type": "string",
+          "title": "sams_platformteamidname",
+          "x-ms-dataverse-attribute": "sams_platformteamidname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_PlatformTeamIdName",
+          "x-ms-read-only": true,
+          "maxLength": 160
+        },
+        "sams_platformteamidyominame": {
+          "type": "string",
+          "title": "sams_platformteamidyominame",
+          "x-ms-dataverse-attribute": "sams_platformteamidyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_PlatformTeamIdYomiName",
+          "x-ms-read-only": true,
+          "maxLength": 160
+        },
+        "sams_platformteamschannel": {
+          "type": "string",
+          "title": "Platform Teams Channel ID",
+          "x-ms-dataverse-attribute": "sams_platformteamschannel",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_PlatformTeamsChannel",
+          "maxLength": 300
+        },
+        "sams_platformteamschat": {
+          "type": "string",
+          "title": "Platform Existing Group Chat ID",
+          "x-ms-dataverse-attribute": "sams_platformteamschat",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_PlatformTeamsChat",
+          "maxLength": 300
+        },
+        "sams_platformteamsenabled": {
+          "type": "string",
+          "title": "Platform Teams Notifications Enabled",
+          "x-ms-dataverse-attribute": "sams_platformteamsenabled",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "sams_PlatformTeamsEnabled",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "dbdabe16-0bc9-f111-a05c-70a8a5b2ff44",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Platform Teams Notifications Enabled",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "sams_platformteamsenabledname": {
+          "type": "string",
+          "title": "sams_platformteamsenabledname",
+          "x-ms-dataverse-attribute": "sams_platformteamsenabledname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_platformteamsenabledName",
+          "x-ms-read-only": true
+        },
+        "sams_platformteamsteam": {
+          "type": "string",
+          "title": "Platform Teams Team ID",
+          "x-ms-dataverse-attribute": "sams_platformteamsteam",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_PlatformTeamsTeam",
+          "maxLength": 200
+        },
+        "sams_productconfigurationid": {
+          "type": "string",
+          "title": "Product Configuration",
+          "x-ms-dataverse-attribute": "sams_productconfigurationid",
+          "x-ms-dataverse-type": "UniqueidentifierType",
+          "x-ms-schema-name": "sams_ProductConfigurationId",
+          "x-ms-dataverse-primary-id": true,
+          "required": true,
+          "x-ms-keyType": "primary"
+        },
+        "sams_revision": {
+          "type": "string",
+          "title": "Configuration Revision",
+          "x-ms-dataverse-attribute": "sams_revision",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "sams_Revision"
+        },
+        "sams_securitydestination": {
+          "type": "string",
+          "title": "Security Teams Destination",
+          "x-ms-dataverse-attribute": "sams_securitydestination",
+          "x-ms-dataverse-type": "PicklistType",
+          "x-ms-schema-name": "sams_SecurityDestination",
+          "enum": [
+            "Individuals",
+            "Channel",
+            "Existing group chat"
+          ],
+          "x-ms-enum-values": [
+            726410000,
+            726410001,
+            726410002
+          ],
+          "Color": [
+            null,
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "df7ed3b0-0ac9-f111-a05c-6045bd015987",
+          "x-ms-isGlobal": true,
+          "x-ms-optionsetdisplayname": "Teams Destination",
+          "x-ms-optionSetType": "Picklist"
+        },
+        "sams_securitydestinationname": {
+          "type": "string",
+          "title": "sams_securitydestinationname",
+          "x-ms-dataverse-attribute": "sams_securitydestinationname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_securitydestinationName",
+          "x-ms-read-only": true
+        },
+        "sams_securityenabled": {
+          "type": "string",
+          "title": "Enable Security Review",
+          "x-ms-dataverse-attribute": "sams_securityenabled",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "sams_SecurityEnabled",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "15039a06-0bc9-f111-a05c-6045bd015987",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Enable Security Review",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "sams_securityenabledname": {
+          "type": "string",
+          "title": "sams_securityenabledname",
+          "x-ms-dataverse-attribute": "sams_securityenabledname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_securityenabledName",
+          "x-ms-read-only": true
+        },
+        "sams_securityrecipients": {
+          "type": "string",
+          "title": "Security Individual Recipients",
+          "x-ms-dataverse-attribute": "sams_securityrecipients",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_SecurityRecipients",
+          "maxLength": 2000
+        },
+        "sams_securityteamid": {
+          "type": "string",
+          "title": "Security Owner Team",
+          "x-ms-dataverse-attribute": "sams_securityteamid",
+          "x-ms-dataverse-type": "LookupType",
+          "x-ms-schema-name": "sams_SecurityTeamId"
+        },
+        "sams_securityteamidname": {
+          "type": "string",
+          "title": "sams_securityteamidname",
+          "x-ms-dataverse-attribute": "sams_securityteamidname",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_SecurityTeamIdName",
+          "x-ms-read-only": true,
+          "maxLength": 160
+        },
+        "sams_securityteamidyominame": {
+          "type": "string",
+          "title": "sams_securityteamidyominame",
+          "x-ms-dataverse-attribute": "sams_securityteamidyominame",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_SecurityTeamIdYomiName",
+          "x-ms-read-only": true,
+          "maxLength": 160
+        },
+        "sams_securityteamschannel": {
+          "type": "string",
+          "title": "Security Teams Channel ID",
+          "x-ms-dataverse-attribute": "sams_securityteamschannel",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_SecurityTeamsChannel",
+          "maxLength": 300
+        },
+        "sams_securityteamschat": {
+          "type": "string",
+          "title": "Security Existing Group Chat ID",
+          "x-ms-dataverse-attribute": "sams_securityteamschat",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_SecurityTeamsChat",
+          "maxLength": 300
+        },
+        "sams_securityteamsenabled": {
+          "type": "string",
+          "title": "Security Teams Notifications Enabled",
+          "x-ms-dataverse-attribute": "sams_securityteamsenabled",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "sams_SecurityTeamsEnabled",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "17556923-0bc9-f111-a05c-70a8a5b2ff44",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Security Teams Notifications Enabled",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "sams_securityteamsenabledname": {
+          "type": "string",
+          "title": "sams_securityteamsenabledname",
+          "x-ms-dataverse-attribute": "sams_securityteamsenabledname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_securityteamsenabledName",
+          "x-ms-read-only": true
+        },
+        "sams_securityteamsteam": {
+          "type": "string",
+          "title": "Security Teams Team ID",
+          "x-ms-dataverse-attribute": "sams_securityteamsteam",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_SecurityTeamsTeam",
+          "maxLength": 200
+        },
+        "sams_testonly": {
+          "type": "string",
+          "title": "Restrict Notifications to Test Recipient",
+          "x-ms-dataverse-attribute": "sams_testonly",
+          "x-ms-dataverse-type": "BooleanType",
+          "x-ms-schema-name": "sams_TestOnly",
+          "enum": [
+            "No",
+            "Yes"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "fed3480a-0bc9-f111-a05c-70a8a5b2ff44",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Restrict Notifications to Test Recipient",
+          "x-ms-optionSetType": "Boolean"
+        },
+        "sams_testonlyname": {
+          "type": "string",
+          "title": "sams_testonlyname",
+          "x-ms-dataverse-attribute": "sams_testonlyname",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "sams_testonlyName",
+          "x-ms-read-only": true
+        },
+        "sams_testrecipient": {
+          "type": "string",
+          "title": "Authorized Test Recipient",
+          "x-ms-dataverse-attribute": "sams_testrecipient",
+          "x-ms-dataverse-type": "StringType",
+          "x-ms-schema-name": "sams_TestRecipient",
+          "maxLength": 320
+        },
+        "statecode": {
+          "type": "string",
+          "title": "Status",
+          "x-ms-dataverse-attribute": "statecode",
+          "x-ms-dataverse-type": "StateType",
+          "x-ms-schema-name": "statecode",
+          "required": true,
+          "enum": [
+            "Active",
+            "Inactive"
+          ],
+          "x-ms-enum-values": [
+            0,
+            1
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "8f601808-4128-4bf8-a608-60b822a26416",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Status",
+          "x-ms-optionSetType": "State"
+        },
+        "statecodename": {
+          "type": "string",
+          "title": "statecodename",
+          "x-ms-dataverse-attribute": "statecodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statecodeName",
+          "x-ms-read-only": true
+        },
+        "statuscode": {
+          "type": "string",
+          "title": "Status Reason",
+          "x-ms-dataverse-attribute": "statuscode",
+          "x-ms-dataverse-type": "StatusType",
+          "x-ms-schema-name": "statuscode",
+          "enum": [
+            "Active",
+            "Inactive"
+          ],
+          "x-ms-enum-values": [
+            1,
+            2
+          ],
+          "Color": [
+            null,
+            null
+          ],
+          "x-ms-optionsetmetadataid": "defa5a39-3264-4125-b3ff-04c0a6b5ff50",
+          "x-ms-isGlobal": false,
+          "x-ms-optionsetdisplayname": "Status Reason",
+          "x-ms-optionSetType": "Status"
+        },
+        "statuscodename": {
+          "type": "string",
+          "title": "statuscodename",
+          "x-ms-dataverse-attribute": "statuscodename",
+          "x-ms-dataverse-type": "VirtualType",
+          "x-ms-schema-name": "statuscodeName",
+          "x-ms-read-only": true
+        },
+        "timezoneruleversionnumber": {
+          "type": "string",
+          "title": "Time Zone Rule Version Number",
+          "x-ms-dataverse-attribute": "timezoneruleversionnumber",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "TimeZoneRuleVersionNumber"
+        },
+        "utcconversiontimezonecode": {
+          "type": "string",
+          "title": "UTC Conversion Time Zone Code",
+          "x-ms-dataverse-attribute": "utcconversiontimezonecode",
+          "x-ms-dataverse-type": "IntegerType",
+          "x-ms-schema-name": "UTCConversionTimeZoneCode"
+        },
+        "versionnumber": {
+          "type": "string",
+          "title": "Version Number",
+          "x-ms-dataverse-attribute": "versionnumber",
+          "x-ms-dataverse-type": "BigIntType",
+          "x-ms-schema-name": "VersionNumber",
+          "x-ms-read-only": true
+        }
+      },
+      "required": [
+        "createdbyyominame",
+        "createdonbehalfbyyominame",
+        "modifiedbyyominame",
+        "modifiedonbehalfbyyominame",
+        "organizationidname",
+        "sams_code",
+        "sams_productconfigurationid",
+        "statecode"
+      ]
+    }
+  }
+}

@@ -1,0 +1,5 @@
+mcs.metadata:
+  componentName: update-my-agentic-use-case
+  description: "Sends a change request for safe intake fields on the signed-in user's own agentic use case while it is Submitted or Needs info, after a before -> after confirmation; a server flow checks and applies it."
+  schemaName: sams_AgenticUseCaseIntake.skill.update-my-agentic-use-case_Up6d4T
+kind: InlineAgentSkill

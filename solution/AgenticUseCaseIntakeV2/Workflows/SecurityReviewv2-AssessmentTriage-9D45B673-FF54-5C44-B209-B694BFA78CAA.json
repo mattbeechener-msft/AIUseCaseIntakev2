@@ -1,0 +1,919 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sams_dataversegovernancev2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "2.0.0.1",
+      "parameters": {
+        "$authentication": {
+          "type": "SecureObject",
+          "defaultValue": {}
+        },
+        "$connections": {
+          "type": "Object",
+          "defaultValue": {}
+        }
+      },
+      "triggers": {
+        "When_input_changes": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest": {
+                "entityname": "sams_connectorassessment",
+                "scope": 4,
+                "message": 4,
+                "filteringattributes": "sams_inputrevision,sams_name,sams_aiconfidence,sams_requestreason,sams_scenariotype"
+              }
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          },
+          "conditions": [
+            {
+              "expression": "@not(equals(triggerBody()?['sams_planprotocol'],3))"
+            }
+          ]
+        }
+      },
+      "actions": {
+        "Initialize_Reasons": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Reasons",
+                "type": "array",
+                "value": []
+              }
+            ]
+          },
+          "runAfter": {}
+        },
+        "Initialize_RowReasons": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "RowReasons",
+                "type": "array",
+                "value": []
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_Reasons": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_Blocked": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Blocked",
+                "type": "boolean",
+                "value": false
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_RowReasons": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_RowBlocked": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "RowBlocked",
+                "type": "boolean",
+                "value": false
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_Blocked": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_ReviewId": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "ReviewId",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_RowBlocked": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_HighestRank": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "HighestRank",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_ReviewId": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Initialize_HighestClassId": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "HighestClassId",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          },
+          "runAfter": {
+            "Initialize_HighestRank": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Triage": {
+          "type": "Scope",
+          "actions": {
+            "Get_triggering_assessment": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem"
+                },
+                "parameters": {
+                  "entityName": "sams_connectorassessments",
+                  "recordId": "@triggerBody()?['sams_connectorassessmentid']"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Get_use_case": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "recordId": "@body('Get_triggering_assessment')?['_sams_usecaseid_assessment_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Get_triggering_assessment": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "List_assessments": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "sams_connectorassessments",
+                  "$filter": "_sams_usecaseid_assessment_value eq @{body('Get_use_case')?['sams_usecaseid']}",
+                  "$select": "sams_connectorassessmentid,_sams_connectorid_assessment_value,_sams_requestedclassid_value,sams_aiconfidence,sams_inputrevision",
+                  "$expand": "sams_ConnectorId_Assessment($select=sams_name,sams_registrystatus,sams_humanverified,sams_illustrativeonly,sams_connectortype,_sams_minimumfloorid_value;$expand=sams_MinimumFloorId($select=sams_rank,sams_code)),sams_RequestedClassId($select=sams_rank,sams_code)"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Get_use_case": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "List_rules": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "sams_governancerules",
+                  "$filter": "sams_active eq true",
+                  "$orderby": "sams_priority asc",
+                  "$expand": "sams_ClassThresholdId($select=sams_rank)"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "List_assessments": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "List_write_systems": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "sams_usecasesystems",
+                  "$filter": "_sams_usecaseid_value eq @{body('Get_use_case')?['sams_usecaseid']} and (sams_access eq 726410001 or sams_access eq 726410002)",
+                  "$select": "sams_usecasesystemid"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "List_rules": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "List_existing_reviews": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "sams_securityreviews",
+                  "$filter": "_sams_usecaseid_review_value eq @{body('Get_use_case')?['sams_usecaseid']}",
+                  "$select": "sams_securityreviewid",
+                  "$orderby": "createdon desc",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "List_write_systems": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Choose_review": {
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@length(body('List_existing_reviews')?['value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "Reuse_review": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "ReviewId",
+                    "value": "@first(body('List_existing_reviews')?['value'])?['sams_securityreviewid']"
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {
+                  "Create_review": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "connectionName": "shared_commondataserviceforapps",
+                        "connectionReferenceName": "shared_commondataserviceforapps",
+                        "operationId": "CreateRecord"
+                      },
+                      "parameters": {
+                        "entityName": "sams_securityreviews",
+                        "item/sams_name": "@concat('Security review: ',body('Get_use_case')?['sams_name'])",
+                        "item/sams_status": 726410001,
+                        "item/sams_requiresreview": true,
+                        "item/sams_UseCaseId_Review@odata.bind": "@concat('/sams_usecases(',body('Get_use_case')?['sams_usecaseid'],')')"
+                      },
+                      "authentication": "@parameters('$authentication')",
+                      "retryPolicy": {
+                        "type": "none"
+                      }
+                    },
+                    "runAfter": {}
+                  },
+                  "New_review_id": {
+                    "type": "SetVariable",
+                    "inputs": {
+                      "name": "ReviewId",
+                      "value": "@body('Create_review')?['sams_securityreviewid']"
+                    },
+                    "runAfter": {
+                      "Create_review": [
+                        "Succeeded"
+                      ]
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "List_existing_reviews": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Evaluate_assessments": {
+              "type": "Foreach",
+              "foreach": "@body('List_assessments')?['value']",
+              "actions": {
+                "Reset_row_reasons": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "RowReasons",
+                    "value": []
+                  },
+                  "runAfter": {}
+                },
+                "Reset_row_block": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "RowBlocked",
+                    "value": false
+                  },
+                  "runAfter": {
+                    "Reset_row_reasons": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Require_customer_verification": {
+                  "type": "If",
+                  "expression": {
+                    "or": [
+                      {
+                        "not": {
+                          "equals": [
+                            "@items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_humanverified']",
+                            true
+                          ]
+                        }
+                      },
+                      {
+                        "not": {
+                          "equals": [
+                            "@items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_registrystatus']",
+                            726410000
+                          ]
+                        }
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Reason_unverified": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "RowReasons",
+                        "value": "Connector is not approved and human-verified for this customer."
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Reset_row_block": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Require_known_classes": {
+                  "type": "If",
+                  "expression": {
+                    "or": [
+                      {
+                        "equals": [
+                          "@items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_MinimumFloorId']?['sams_rank']",
+                          null
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@items('Evaluate_assessments')?['sams_RequestedClassId']?['sams_rank']",
+                          null
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Reason_unknown_class": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "RowReasons",
+                        "value": "Minimum connector floor or requested class is unknown; governance classification is required."
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Require_customer_verification": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Enforce_minimum_floor": {
+                  "type": "If",
+                  "expression": {
+                    "or": [
+                      {
+                        "less": [
+                          "@int(coalesce(items('Evaluate_assessments')?['sams_RequestedClassId']?['sams_rank'],0))",
+                          "@int(coalesce(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_MinimumFloorId']?['sams_rank'],0))"
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_registrystatus']",
+                          726410003
+                        ]
+                      },
+                      {
+                        "equals": [
+                          "@items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_registrystatus']",
+                          726410004
+                        ]
+                      }
+                    ]
+                  },
+                  "actions": {
+                    "Reason_blocked": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "RowReasons",
+                        "value": "Blocked/retired connector or requested placement below its minimum class floor."
+                      },
+                      "runAfter": {}
+                    },
+                    "Set_row_blocked": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "RowBlocked",
+                        "value": true
+                      },
+                      "runAfter": {
+                        "Reason_blocked": [
+                          "Succeeded"
+                        ]
+                      }
+                    },
+                    "Set_case_blocked": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Blocked",
+                        "value": true
+                      },
+                      "runAfter": {
+                        "Set_row_blocked": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Require_known_classes": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Track_highest_floor": {
+                  "type": "If",
+                  "expression": {
+                    "greater": [
+                      "@int(coalesce(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_MinimumFloorId']?['sams_rank'],0))",
+                      "@variables('HighestRank')"
+                    ]
+                  },
+                  "actions": {
+                    "Set_highest_rank": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "HighestRank",
+                        "value": "@int(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_MinimumFloorId']?['sams_rank'])"
+                      },
+                      "runAfter": {}
+                    },
+                    "Set_highest_class": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "HighestClassId",
+                        "value": "@items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['_sams_minimumfloorid_value']"
+                      },
+                      "runAfter": {
+                        "Set_highest_rank": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Enforce_minimum_floor": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Evaluate_rules": {
+                  "type": "Foreach",
+                  "foreach": "@body('List_rules')?['value']",
+                  "actions": {
+                    "Require_valid_rule_configuration": {
+                      "type": "If",
+                      "expression": {
+                        "or": [
+                          {
+                            "equals": [
+                              "@items('Evaluate_rules')?['sams_conditiontype']",
+                              null
+                            ]
+                          },
+                          {
+                            "less": [
+                              "@int(coalesce(items('Evaluate_rules')?['sams_conditiontype'],0))",
+                              726410000
+                            ]
+                          },
+                          {
+                            "greater": [
+                              "@int(coalesce(items('Evaluate_rules')?['sams_conditiontype'],0))",
+                              726410007
+                            ]
+                          },
+                          {
+                            "and": [
+                              {
+                                "equals": [
+                                  "@items('Evaluate_rules')?['sams_conditiontype']",
+                                  726410000
+                                ]
+                              },
+                              {
+                                "equals": [
+                                  "@items('Evaluate_rules')?['sams_ClassThresholdId']?['sams_rank']",
+                                  null
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410003),not(contains(createArray('726410000','microsoft productivity / fixed workload','726410001','microsoft business platform','726410002','enterprise database / erp / line-of-business','726410003','http / webhook / custom / generic','726410004','third-party saas','726410005','unknown'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))))",
+                              true
+                            ]
+                          },
+                          {
+                            "equals": [
+                              "@and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410005),not(empty(items('Evaluate_rules')?['sams_conditionvalue'])),not(contains(createArray('726410000','no sensitive data','726410001','personal information','726410002','financial information','726410003','regulated or confidential','726410004','not sure'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))))",
+                              true
+                            ]
+                          }
+                        ]
+                      },
+                      "actions": {
+                        "Reason_invalid_rule": {
+                          "type": "AppendToArrayVariable",
+                          "inputs": {
+                            "name": "RowReasons",
+                            "value": "An active governance rule has missing/unsupported configuration; administrator review required."
+                          },
+                          "runAfter": {}
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {}
+                    },
+                    "If_rule_matches": {
+                      "type": "If",
+                      "expression": {
+                        "equals": [
+                          "@or(and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410000),greaterOrEquals(int(coalesce(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_MinimumFloorId']?['sams_rank'],0)),int(coalesce(items('Evaluate_rules')?['sams_ClassThresholdId']?['sams_rank'],999)))),and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410001),or(not(equals(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_registrystatus'],726410000)),not(equals(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_humanverified'],true)))),and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410002),equals(items('Evaluate_rules')?['_sams_connectorid_rule_value'],items('Evaluate_assessments')?['_sams_connectorid_assessment_value'])),and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410003),or(and(equals(string(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_connectortype']),'726410000'),contains(createArray('726410000','microsoft productivity / fixed workload'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))),and(equals(string(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_connectortype']),'726410001'),contains(createArray('726410001','microsoft business platform'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))),and(equals(string(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_connectortype']),'726410002'),contains(createArray('726410002','enterprise database / erp / line-of-business'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))),and(equals(string(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_connectortype']),'726410003'),contains(createArray('726410003','http / webhook / custom / generic'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))),and(equals(string(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_connectortype']),'726410004'),contains(createArray('726410004','third-party saas'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))),and(equals(string(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_connectortype']),'726410005'),contains(createArray('726410005','unknown'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))))),and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410004),or(equals(body('Get_use_case')?['sams_audience'],726410001),equals(body('Get_use_case')?['sams_audience'],726410002))),and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410005),or(or(and(equals(string(body('Get_use_case')?['sams_sensitivity']),'726410000'),contains(createArray('726410000','no sensitive data'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))),and(equals(string(body('Get_use_case')?['sams_sensitivity']),'726410001'),contains(createArray('726410001','personal information'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))),and(equals(string(body('Get_use_case')?['sams_sensitivity']),'726410002'),contains(createArray('726410002','financial information'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))),and(equals(string(body('Get_use_case')?['sams_sensitivity']),'726410003'),contains(createArray('726410003','regulated or confidential'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],''))))),and(equals(string(body('Get_use_case')?['sams_sensitivity']),'726410004'),contains(createArray('726410004','not sure'),toLower(trim(coalesce(items('Evaluate_rules')?['sams_conditionvalue'],'')))))),equals(body('Get_use_case')?['sams_sensitivity'],null),and(empty(items('Evaluate_rules')?['sams_conditionvalue']),greater(int(coalesce(body('Get_use_case')?['sams_sensitivity'],0)),726410000)))),and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410006),greater(length(body('List_write_systems')?['value']),0)),and(equals(items('Evaluate_rules')?['sams_conditiontype'],726410007),or(equals(items('Evaluate_assessments')?['sams_aiconfidence'],null),equals(items('Evaluate_assessments')?['sams_aiconfidence'],726410000))))",
+                          true
+                        ]
+                      },
+                      "actions": {
+                        "If_action_requires_attention": {
+                          "type": "If",
+                          "expression": {
+                            "not": {
+                              "equals": [
+                                "@items('Evaluate_rules')?['sams_ruleaction']",
+                                726410003
+                              ]
+                            }
+                          },
+                          "actions": {
+                            "Append_rule_reason": {
+                              "type": "AppendToArrayVariable",
+                              "inputs": {
+                                "name": "RowReasons",
+                                "value": "@coalesce(items('Evaluate_rules')?['sams_reason'],items('Evaluate_rules')?['sams_name'],'Governance rule requires review.')"
+                              },
+                              "runAfter": {}
+                            },
+                            "If_action_blocks": {
+                              "type": "If",
+                              "expression": {
+                                "equals": [
+                                  "@items('Evaluate_rules')?['sams_ruleaction']",
+                                  726410002
+                                ]
+                              },
+                              "actions": {
+                                "Block_row_from_rule": {
+                                  "type": "SetVariable",
+                                  "inputs": {
+                                    "name": "RowBlocked",
+                                    "value": true
+                                  },
+                                  "runAfter": {}
+                                },
+                                "Block_case_from_rule": {
+                                  "type": "SetVariable",
+                                  "inputs": {
+                                    "name": "Blocked",
+                                    "value": true
+                                  },
+                                  "runAfter": {
+                                    "Block_row_from_rule": [
+                                      "Succeeded"
+                                    ]
+                                  }
+                                }
+                              },
+                              "else": {
+                                "actions": {}
+                              },
+                              "runAfter": {
+                                "Append_rule_reason": [
+                                  "Succeeded"
+                                ]
+                              }
+                            }
+                          },
+                          "else": {
+                            "actions": {}
+                          },
+                          "runAfter": {}
+                        }
+                      },
+                      "else": {
+                        "actions": {}
+                      },
+                      "runAfter": {
+                        "Require_valid_rule_configuration": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "runtimeConfiguration": {
+                    "concurrency": {
+                      "repetitions": 1
+                    }
+                  },
+                  "runAfter": {
+                    "Track_highest_floor": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Collect_case_reasons": {
+                  "type": "If",
+                  "expression": {
+                    "greater": [
+                      "@length(variables('RowReasons'))",
+                      0
+                    ]
+                  },
+                  "actions": {
+                    "Append_assessment_reasons": {
+                      "type": "AppendToArrayVariable",
+                      "inputs": {
+                        "name": "Reasons",
+                        "value": "@concat(coalesce(items('Evaluate_assessments')?['sams_ConnectorId_Assessment']?['sams_name'],'Unknown connector'),': ',join(variables('RowReasons'),'; '))"
+                      },
+                      "runAfter": {}
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Evaluate_rules": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Write_assessment_result": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord"
+                    },
+                    "parameters": {
+                      "entityName": "sams_connectorassessments",
+                      "recordId": "@items('Evaluate_assessments')?['sams_connectorassessmentid']",
+                      "item/sams_requiresreview": "@greater(length(variables('RowReasons')),0)",
+                      "item/sams_triggeredrules": "@join(variables('RowReasons'),'; ')",
+                      "item/sams_triageerror": null,
+                      "item/sams_placementassessment": "@if(variables('RowBlocked'),726410002,if(greater(length(variables('RowReasons')),0),726410004,726410000))",
+                      "item/sams_SecurityReviewId@odata.bind": "@concat('/sams_securityreviews(',variables('ReviewId'),')')"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Collect_case_reasons": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 1
+                }
+              },
+              "runAfter": {
+                "Choose_review": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Write_review_result": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord"
+                },
+                "parameters": {
+                  "entityName": "sams_securityreviews",
+                  "recordId": "@variables('ReviewId')",
+                  "item/sams_status": "@if(greater(length(variables('Reasons')),0),726410001,726410000)",
+                  "item/sams_requiresreview": "@greater(length(variables('Reasons')),0)",
+                  "item/sams_blocked": "@variables('Blocked')",
+                  "item/sams_triggeredrules": "@join(variables('Reasons'),' | ')",
+                  "item/sams_summary": "@if(greater(length(variables('Reasons')),0),'Human security review required. Resolve classification and placement before approval.','All current connector placements passed configured triage. This is not a DLP policy change.')",
+                  "item/sams_triagedon": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Evaluate_assessments": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Stamp_use_case": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "recordId": "@body('Get_use_case')?['sams_usecaseid']",
+                  "item/sams_securitystatus": "@if(greater(length(variables('Reasons')),0),726410001,726410000)"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Write_review_result": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Initialize_HighestClassId": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Report_failure": {
+          "type": "Scope",
+          "actions": {
+            "Write_failure": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord"
+                },
+                "parameters": {
+                  "entityName": "sams_connectorassessments",
+                  "recordId": "@triggerBody()?['sams_connectorassessmentid']",
+                  "item/sams_requiresreview": true,
+                  "item/sams_triageerror": "@concat('Triage failed. Review flow run ',workflow()?['run']?['name'],'. No clearance is implied.')"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Fail_run": {
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "code": "TriageFailed",
+                  "message": "See triage scope and assessment error marker."
+                }
+              },
+              "runAfter": {
+                "Write_failure": [
+                  "Succeeded",
+                  "Failed",
+                  "TimedOut"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Triage": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

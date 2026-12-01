@@ -1,0 +1,259 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sams_dataversegovernancev2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "2.2.0.0",
+      "parameters": {
+        "$authentication": {
+          "type": "SecureObject",
+          "defaultValue": {}
+        },
+        "$connections": {
+          "type": "Object",
+          "defaultValue": {}
+        }
+      },
+      "triggers": {
+        "Weekday_morning": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Week",
+            "interval": 1,
+            "timeZone": "Eastern Standard Time",
+            "schedule": {
+              "weekDays": [
+                "Monday",
+                "Tuesday",
+                "Wednesday",
+                "Thursday",
+                "Friday"
+              ],
+              "hours": [
+                "9"
+              ],
+              "minutes": [
+                0
+              ]
+            }
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          }
+        }
+      },
+      "actions": {
+        "List_waiting_alerts": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "ListRecords"
+            },
+            "parameters": {
+              "entityName": "sams_notificationdeliveries",
+              "$select": "sams_notificationdeliveryid,sams_name,_sams_usecaseid_value,sams_event,sams_domain,sams_channel,sams_cycle,sams_eventkey,sams_recipient,sams_destination,sams_team,sams_channelid,sams_chat,sams_subject,sams_message,sams_istest,createdon",
+              "$filter": "(sams_event eq 'domain-ready' or sams_event eq 'decision-ready') and sams_channel eq 726410000 and sams_deliverystate eq 726410002 and createdon le @{addDays(utcNow(),-3)} and createdon ge @{addDays(utcNow(),-12)}",
+              "$orderby": "createdon asc",
+              "$top": 500
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {}
+        },
+        "For_each_waiting_alert": {
+          "type": "Foreach",
+          "foreach": "@body('List_waiting_alerts')?['value']",
+          "actions": {
+            "Get_waiting_case": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "recordId": "@items('For_each_waiting_alert')?['_sams_usecaseid_value']",
+                  "$select": "sams_usecasenumber,sams_name,sams_submitteremail,sams_department,sams_assessmentcycle,sams_platformreviewstate,sams_securitycheckliststate,sams_financereviewstate,sams_decisionreviewstate,sams_decisionrecordedon"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Days_waiting": {
+              "type": "Compose",
+              "inputs": "@div(sub(ticks(utcNow()),ticks(items('For_each_waiting_alert')?['createdon'])),864000000000)",
+              "runAfter": {
+                "Get_waiting_case": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Reminder_round": {
+              "type": "Compose",
+              "inputs": "@div(outputs('Days_waiting'),3)",
+              "runAfter": {
+                "Days_waiting": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Remind_if_still_waiting": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@and(and(equals(body('Get_waiting_case')?['sams_assessmentcycle'],items('For_each_waiting_alert')?['sams_cycle']),if(equals(items('For_each_waiting_alert')?['sams_event'],'decision-ready'),and(empty(body('Get_waiting_case')?['sams_decisionrecordedon']),not(equals(body('Get_waiting_case')?['sams_decisionreviewstate'],726410004))),if(equals(items('For_each_waiting_alert')?['sams_domain'],726410001),not(equals(body('Get_waiting_case')?['sams_securitycheckliststate'],726410004)),if(equals(items('For_each_waiting_alert')?['sams_domain'],726410002),not(contains(createArray(726410004,726410005),body('Get_waiting_case')?['sams_financereviewstate'])),not(equals(body('Get_waiting_case')?['sams_platformreviewstate'],726410004)))))),greaterOrEquals(outputs('Reminder_round'),1),lessOrEquals(outputs('Reminder_round'),3))",
+                  true
+                ]
+              },
+              "actions": {
+                "Reminder_key": {
+                  "type": "Compose",
+                  "inputs": "@concat(items('For_each_waiting_alert')?['sams_eventkey'],'|reminder|',string(outputs('Reminder_round')))",
+                  "runAfter": {}
+                },
+                "Existing_reminder": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords"
+                    },
+                    "parameters": {
+                      "entityName": "sams_notificationdeliveries",
+                      "$select": "sams_notificationdeliveryid",
+                      "$filter": "sams_eventkey eq '@{replace(outputs('Reminder_key'),'''','''''')}'"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {
+                    "Reminder_key": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "Queue_reminder_once": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@equals(length(body('Existing_reminder')?['value']),0)",
+                      true
+                    ]
+                  },
+                  "actions": {
+                    "Find_waiting_requester": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "connectionName": "shared_commondataserviceforapps",
+                          "connectionReferenceName": "shared_commondataserviceforapps",
+                          "operationId": "ListRecords"
+                        },
+                        "parameters": {
+                          "entityName": "systemusers",
+                          "$select": "fullname",
+                          "$filter": "internalemailaddress eq '@{replace(coalesce(body('Get_waiting_case')?['sams_submitteremail'],''),'''','''''')}' and isdisabled eq false",
+                          "$top": 1
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runAfter": {}
+                    },
+                    "Create_reminder": {
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                          "connectionName": "shared_commondataserviceforapps",
+                          "connectionReferenceName": "shared_commondataserviceforapps",
+                          "operationId": "CreateRecord"
+                        },
+                        "parameters": {
+                          "entityName": "sams_notificationdeliveries",
+                          "item/sams_name": "@concat(first(split(coalesce(items('For_each_waiting_alert')?['sams_name'],'Use case'),' / ')),' / reminder')",
+                          "item/sams_eventkey": "@outputs('Reminder_key')",
+                          "item/sams_cycle": "@items('For_each_waiting_alert')?['sams_cycle']",
+                          "item/sams_UseCaseId@odata.bind": "@concat('/sams_usecases(',items('For_each_waiting_alert')?['_sams_usecaseid_value'],')')",
+                          "item/sams_event": "@if(equals(items('For_each_waiting_alert')?['sams_event'],'decision-ready'),'decision-reminder','reminder')",
+                          "item/sams_domain": "@items('For_each_waiting_alert')?['sams_domain']",
+                          "item/sams_channel": "@items('For_each_waiting_alert')?['sams_channel']",
+                          "item/sams_recipient": "@items('For_each_waiting_alert')?['sams_recipient']",
+                          "item/sams_destination": "@items('For_each_waiting_alert')?['sams_destination']",
+                          "item/sams_team": "@items('For_each_waiting_alert')?['sams_team']",
+                          "item/sams_channelid": "@items('For_each_waiting_alert')?['sams_channelid']",
+                          "item/sams_chat": "@items('For_each_waiting_alert')?['sams_chat']",
+                          "item/sams_subject": "@concat(if(equals(items('For_each_waiting_alert')?['sams_istest'],true),'Delivery preview - ',''),'Reminder: ',if(equals(items('For_each_waiting_alert')?['sams_event'],'decision-ready'),'Final decision',if(equals(items('For_each_waiting_alert')?['sams_domain'],726410001),'Security review',if(equals(items('For_each_waiting_alert')?['sams_domain'],726410002),'Finance review','Solutioning review'))),' – ',coalesce(body('Get_waiting_case')?['sams_usecasenumber'],''))",
+                          "item/sams_message": "@concat('Reminder: ',if(equals(items('For_each_waiting_alert')?['sams_event'],'decision-ready'),'Final decision',if(equals(items('For_each_waiting_alert')?['sams_domain'],726410001),'Security review',if(equals(items('For_each_waiting_alert')?['sams_domain'],726410002),'Finance review','Solutioning review'))),' has been waiting ',string(outputs('Days_waiting')),' days',decodeUriComponent('%0A'),coalesce(body('Get_waiting_case')?['sams_usecasenumber'],''),' · ',coalesce(body('Get_waiting_case')?['sams_name'],''),if(empty(coalesce(body('Get_waiting_case')?['sams_submitteremail'],'')),'',concat(decodeUriComponent('%0A'),'Requested by ',coalesce(first(body('Find_waiting_requester')?['value'])?['fullname'],body('Get_waiting_case')?['sams_submitteremail']),if(empty(body('Get_waiting_case')?['sams_department']),'',concat(' · ',body('Get_waiting_case')?['sams_department'])))),decodeUriComponent('%0A'),decodeUriComponent('%0A'),if(equals(items('For_each_waiting_alert')?['sams_event'],'decision-ready'),'All required reviews are complete. Record the final decision and the message to the requester.',if(equals(items('For_each_waiting_alert')?['sams_domain'],726410001),'Check the data involved, decide each connector that needs review, and record the controls and your outcome.',if(equals(items('For_each_waiting_alert')?['sams_domain'],726410002),'Confirm the hours, costs and ROI, then record the Finance recommendation.','Confirm the problem, systems, recommended tool and credit forecast, then send the case on to the next reviews.'))))",
+                          "item/sams_deliverystate": 726410000,
+                          "item/sams_istest": "@equals(items('For_each_waiting_alert')?['sams_istest'],true)"
+                        },
+                        "authentication": "@parameters('$authentication')",
+                        "retryPolicy": {
+                          "type": "none"
+                        }
+                      },
+                      "runAfter": {
+                        "Find_waiting_requester": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "runAfter": {
+                    "Existing_reminder": [
+                      "Succeeded"
+                    ]
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              },
+              "runAfter": {
+                "Reminder_round": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "repetitions": 1
+            }
+          },
+          "runAfter": {
+            "List_waiting_alerts": [
+              "Succeeded"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

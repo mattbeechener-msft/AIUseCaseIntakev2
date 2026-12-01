@@ -1,0 +1,335 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "sams_dataversegovernancev2"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "2.2.0.0",
+      "parameters": {
+        "$authentication": {
+          "type": "SecureObject",
+          "defaultValue": {}
+        },
+        "$connections": {
+          "type": "Object",
+          "defaultValue": {}
+        }
+      },
+      "triggers": {
+        "When_input_changes": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger"
+            },
+            "parameters": {
+              "subscriptionRequest": {
+                "entityname": "sams_securitydecisionrequest",
+                "scope": 4,
+                "message": 1
+              }
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runtimeConfiguration": {
+            "concurrency": {
+              "runs": 1
+            }
+          },
+          "conditions": []
+        }
+      },
+      "actions": {
+        "Get_request": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "GetItem"
+            },
+            "parameters": {
+              "entityName": "sams_securitydecisionrequests",
+              "recordId": "@triggerBody()?['sams_securitydecisionrequestid']"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {}
+        },
+        "Process_decision": {
+          "type": "Scope",
+          "actions": {
+            "Get_review": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem"
+                },
+                "parameters": {
+                  "entityName": "sams_securityreviews",
+                  "recordId": "@body('Get_request')?['_sams_securityreviewid_value']"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {}
+            },
+            "Get_current_case": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem"
+                },
+                "parameters": {
+                  "entityName": "sams_usecases",
+                  "recordId": "@body('Get_review')?['_sams_usecaseid_review_value']",
+                  "$select": "sams_assessmentcycle,sams_assessmentjourneyversion,sams_assessmentsecurityrequired,sams_platformreviewstate,sams_platformreviewdecision,sams_platformchecklistcount,sams_securitycheckliststate,sams_securitychecklistcount,sams_decisionrecordedon"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Get_review": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Get_requester": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@body('Get_request')?['_createdby_value']",
+                  "$select": "internalemailaddress,domainname,isdisabled"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Get_current_case": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "List_assessments_for_decision": {
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                  "connectionName": "shared_commondataserviceforapps",
+                  "connectionReferenceName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords"
+                },
+                "parameters": {
+                  "entityName": "sams_connectorassessments",
+                  "$filter": "_sams_usecaseid_assessment_value eq @{body('Get_review')?['_sams_usecaseid_review_value']}",
+                  "$select": "sams_connectorassessmentid,_sams_connectorid_assessment_value,_sams_requestedclassid_value,sams_aiconfidence,sams_inputrevision,sams_triageerror",
+                  "$expand": "sams_ConnectorId_Assessment($select=sams_name,sams_registrystatus,sams_humanverified,sams_illustrativeonly,sams_connectortype,_sams_minimumfloorid_value;$expand=sams_MinimumFloorId($select=sams_rank,sams_code)),sams_RequestedClassId($select=sams_rank,sams_code)"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "runAfter": {
+                "Get_requester": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Invalid_placements": {
+              "type": "Query",
+              "inputs": {
+                "from": "@body('List_assessments_for_decision')?['value']",
+                "where": "@or(equals(item()?['sams_ConnectorId_Assessment']?['sams_illustrativeonly'],true),or(not(equals(item()?['sams_ConnectorId_Assessment']?['sams_humanverified'],true)),not(equals(item()?['sams_ConnectorId_Assessment']?['sams_registrystatus'],726410000)),equals(item()?['sams_ConnectorId_Assessment']?['sams_MinimumFloorId']?['sams_rank'],null),equals(item()?['sams_RequestedClassId']?['sams_rank'],null),less(int(coalesce(item()?['sams_RequestedClassId']?['sams_rank'],0)),int(coalesce(item()?['sams_ConnectorId_Assessment']?['sams_MinimumFloorId']?['sams_rank'],0))),not(empty(item()?['sams_triageerror']))))"
+              },
+              "runAfter": {
+                "List_assessments_for_decision": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "Validate_human_request": {
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@or(and(not(empty(body('Get_current_case')?['sams_assessmentcycle'])),or(not(equals(body('Get_request')?['sams_assessmentcycle'],body('Get_current_case')?['sams_assessmentcycle'])),not(equals(body('Get_current_case')?['sams_assessmentsecurityrequired'],true)),not(equals(body('Get_current_case')?['sams_platformreviewstate'],726410004)),not(contains(createArray(726410000,726410001),body('Get_current_case')?['sams_platformreviewdecision'])))),and(not(empty(body('Get_current_case')?['sams_assessmentcycle'])),or(not(equals(body('Get_current_case')?['sams_assessmentjourneyversion'],2)),not(empty(body('Get_current_case')?['sams_decisionrecordedon'])),not(equals(body('Get_current_case')?['sams_platformchecklistcount'],4)),and(contains(createArray(726410005,726410006,726410007,726410008),body('Get_request')?['sams_requestedstage']),or(not(equals(body('Get_current_case')?['sams_securitycheckliststate'],726410004)),not(equals(body('Get_current_case')?['sams_securitychecklistcount'],4)))))),empty(body('Get_request')?['sams_notes']),equals(body('Get_requester')?['isdisabled'],true),not(contains(createArray(726410001,726410002,726410003,726410004,726410005,726410006,726410007,726410008),body('Get_request')?['sams_requestedstage'])),and(or(equals(body('Get_request')?['sams_requestedstage'],726410005),equals(body('Get_request')?['sams_requestedstage'],726410006),equals(body('Get_request')?['sams_requestedstage'],726410008)),or(equals(body('Get_review')?['sams_blocked'],true),equals(length(body('List_assessments_for_decision')?['value']),0),greater(length(body('Invalid_placements')),0),empty(body('Get_request')?['sams_guardrails']),and(equals(body('Get_request')?['sams_requestedstage'],726410006),empty(body('Get_request')?['sams_conditions'])))))",
+                  true
+                ]
+              },
+              "actions": {
+                "Reject_request": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "connectionName": "shared_commondataserviceforapps",
+                      "connectionReferenceName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord"
+                    },
+                    "parameters": {
+                      "entityName": "sams_securitydecisionrequests",
+                      "recordId": "@body('Get_request')?['sams_securitydecisionrequestid']",
+                      "item/sams_processingstatus": 726410002,
+                      "item/sams_processingmessage": "Not applied. Verify current assessment cycle, platform prerequisite, enabled security review, allowed stage, requester, evidence, guardrails, registry approval and all current minimum-floor placements.",
+                      "item/sams_processedon": "@utcNow()"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                }
+              },
+              "else": {
+                "actions": {
+                  "Apply_review": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "connectionName": "shared_commondataserviceforapps",
+                        "connectionReferenceName": "shared_commondataserviceforapps",
+                        "operationId": "UpdateOnlyRecord"
+                      },
+                      "parameters": {
+                        "entityName": "sams_securityreviews",
+                        "recordId": "@body('Get_review')?['sams_securityreviewid']",
+                        "item/sams_status": "@body('Get_request')?['sams_requestedstage']",
+                        "item/sams_guardrails": "@body('Get_request')?['sams_guardrails']",
+                        "item/sams_conditions": "@body('Get_request')?['sams_conditions']",
+                        "item/sams_decision": "@if(equals(body('Get_request')?['sams_requestedstage'],726410005),726410000,if(equals(body('Get_request')?['sams_requestedstage'],726410006),726410001,if(equals(body('Get_request')?['sams_requestedstage'],726410007),726410002,null)))",
+                        "item/sams_reviewer": "@coalesce(body('Get_requester')?['internalemailaddress'],body('Get_requester')?['domainname'])",
+                        "item/sams_decisiondate": "@if(or(equals(body('Get_request')?['sams_requestedstage'],726410005),equals(body('Get_request')?['sams_requestedstage'],726410006),equals(body('Get_request')?['sams_requestedstage'],726410007)),utcNow('yyyy-MM-dd'),null)"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    },
+                    "runAfter": {}
+                  },
+                  "Stamp_decision_on_use_case": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "connectionName": "shared_commondataserviceforapps",
+                        "connectionReferenceName": "shared_commondataserviceforapps",
+                        "operationId": "UpdateOnlyRecord"
+                      },
+                      "parameters": {
+                        "entityName": "sams_usecases",
+                        "recordId": "@body('Get_review')?['_sams_usecaseid_review_value']",
+                        "item/sams_securitystatus": "@body('Get_request')?['sams_requestedstage']"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    },
+                    "runAfter": {
+                      "Apply_review": [
+                        "Succeeded"
+                      ]
+                    }
+                  },
+                  "Confirm_applied": {
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                        "connectionName": "shared_commondataserviceforapps",
+                        "connectionReferenceName": "shared_commondataserviceforapps",
+                        "operationId": "UpdateOnlyRecord"
+                      },
+                      "parameters": {
+                        "entityName": "sams_securitydecisionrequests",
+                        "recordId": "@body('Get_request')?['sams_securitydecisionrequestid']",
+                        "item/sams_processingstatus": 726410001,
+                        "item/sams_processingmessage": "@concat('Applied by the security workflow; requester ',body('Get_request')?['_createdby_value'],'. Verify the authoritative review state.')",
+                        "item/sams_processedon": "@utcNow()"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    },
+                    "runAfter": {
+                      "Stamp_decision_on_use_case": [
+                        "Succeeded"
+                      ]
+                    }
+                  }
+                }
+              },
+              "runAfter": {
+                "Invalid_placements": [
+                  "Succeeded"
+                ]
+              }
+            }
+          },
+          "runAfter": {
+            "Get_request": [
+              "Succeeded"
+            ]
+          }
+        },
+        "Decision_failed": {
+          "type": "OpenApiConnection",
+          "inputs": {
+            "host": {
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+              "connectionName": "shared_commondataserviceforapps",
+              "connectionReferenceName": "shared_commondataserviceforapps",
+              "operationId": "UpdateOnlyRecord"
+            },
+            "parameters": {
+              "entityName": "sams_securitydecisionrequests",
+              "recordId": "@triggerBody()?['sams_securitydecisionrequestid']",
+              "item/sams_processingstatus": 726410003,
+              "item/sams_processingmessage": "@concat('Processing failed; inspect run ',workflow()?['run']?['name'],'. Do not infer approval.')",
+              "item/sams_processedon": "@utcNow()"
+            },
+            "authentication": "@parameters('$authentication')"
+          },
+          "runAfter": {
+            "Process_decision": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        },
+        "Fail_decision_run": {
+          "type": "Terminate",
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": {
+              "code": "DecisionFailed",
+              "message": "Decision request processing failed; inspect the request and flow run."
+            }
+          },
+          "runAfter": {
+            "Decision_failed": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      },
+      "outputs": {}
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

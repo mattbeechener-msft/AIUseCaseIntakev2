@@ -1,0 +1,11 @@
+<botcomponent schemaname="sams_AgenticUseCaseIntake.skill.save-agentic-use-case_Sv5c1R">
+  <componenttype>9</componenttype>
+  <description>Saves a confirmed and assessed agentic use case to Dataverse: one use case row plus one target-system row per system, with exact choice values, then returns the AUC number.</description>
+  <iscustomizable>0</iscustomizable>
+  <name>save-agentic-use-case</name>
+  <parentbotid>
+    <schemaname>sams_AgenticUseCaseIntake</schemaname>
+  </parentbotid>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+</botcomponent>
