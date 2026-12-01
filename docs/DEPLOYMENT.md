@@ -1,5 +1,9 @@
 # Deployment guide
 
+> [!IMPORTANT]
+> This is a community sample. It is not a Microsoft product, and it is not supported or maintained by
+> Microsoft. See the notice in the [README](../README.md).
+
 This guide adds detail to the README's *Getting started*. It covers a clean install, what to expect,
 upgrading an existing environment from source, and troubleshooting.
 
@@ -44,7 +48,7 @@ person's account.
 
 ### After importing
 
-Follow *After importing* in the [README](../README.md). The First-run Setup flow does the heavy lifting.
+Follow steps 3 to 11 of *Getting started* in the [README](../README.md). The First-run Setup flow does the heavy lifting.
 It creates the five owner teams, binds their security roles and column security profiles, assigns the
 review teams in Configuration, and adds default rates and a starter catalog of 55 common connectors. In
 that catalog, Office 365 Outlook is *Approved - No Review Required*, Microsoft Dataverse is *Approved -
