@@ -45,9 +45,15 @@ Agentic Use Case Intake v2 gives that process a single home:
 Everything runs in your own Microsoft Power Platform environment. Use cases, reviews and history are
 stored in Microsoft Dataverse, the database behind Power Platform, in that environment.
 
-This is version 2 of [Agentic Use Case Intake](https://github.com/salimmtl/agentic-use-case-intake).
-Version 1 collects and assesses ideas. Version 2 keeps that and adds the guided reviews, the decision,
-delivery tracking and value reporting.
+### Version 2 builds on version 1
+
+Version 2 expands on [Agentic Use Case Intake](https://github.com/salimmtl/agentic-use-case-intake)
+(version 1). It **includes all of version 1's capabilities**: the conversational intake assistant, the
+assessment and recommendation for each idea, and the use case records. It then adds the guided
+Solutioning, Security and Finance reviews, the final decision, delivery tracking and value reporting.
+
+Version 2 is a complete, standalone solution. **You don't need to install version 1 first.** It can be
+installed in an environment with or without version 1.
 
 ## Who it's for
 
@@ -138,7 +144,8 @@ notified.
 - **Licences** for the people who use the apps, in line with your organization's Power Platform
   licensing. Check with whoever manages your Microsoft licences.
 
-Version 1 does not need to be installed first.
+You don't need version 1. Version 2 includes its capabilities, so there's no separate prerequisite
+install.
 
 ## Costs to plan for
 
